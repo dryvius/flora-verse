@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onLoad } from '@dcloudio/uni-app'
+import { onLoad, onUnload } from '@dcloudio/uni-app'
 import { ref } from 'vue'
 import AppButton from '@/components/common/AppButton.vue'
 import CaptureJourney from '@/components/capture/CaptureJourney.vue'
@@ -10,6 +10,8 @@ import { toUserMessage } from '@/utils/business-error'
 import { enterPrivatePage, openCaptureResult, switchToCapture } from '@/utils/navigation'
 
 const session = useCaptureSessionStore()
+let active = true
+onUnload(() => { active = false })
 const failed = ref(false)
 const errorMessage = ref('')
 const running = ref(false)
@@ -30,9 +32,11 @@ async function runRecognition(): Promise<void> {
   running.value = true
   try {
     const image = await validateAndUploadImage(session.localFilePath)
+    if (!active) return
     session.setImageKey(image.imageKey)
     const task = await startRecognition(image.imageKey)
     const finished = await waitForRecognition(task.id)
+    if (!active) return
     session.setTask(finished)
     openCaptureResult()
   } catch (error) {
@@ -63,14 +67,14 @@ function handleBack(): void {
         <view class="ring b" />
         <view class="core" />
       </view>
-      <text class="title">解析植物基因纹样</text>
+      <text class="title">正在辨识植物特征</text>
       <text class="desc">模拟识别进行中。结果只是建议，确认后才会收藏。</text>
     </view>
     <view v-else class="center">
-      <text class="title">解析失败</text>
+      <text class="title">辨识失败</text>
       <text class="desc">{{ errorMessage }}</text>
       <view class="actions">
-        <AppButton text="再次解析" :disabled="running" @tap="handleRetry" />
+        <AppButton text="再次辨识" :disabled="running" @tap="handleRetry" />
         <view class="gap" />
         <AppButton text="重新选图" type="ghost" @tap="handleBack" />
       </view>

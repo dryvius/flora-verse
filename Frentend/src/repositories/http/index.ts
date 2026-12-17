@@ -1,3 +1,4 @@
+import { ConfirmationType } from '@/enums/confirmation-type'
 import { API_ENDPOINTS, fillPath } from '@/api/endpoints'
 import { request } from '@/api/http'
 import { HttpAuthRepository } from '@/repositories/http/http-auth-repository'
@@ -52,12 +53,22 @@ class HttpRecognitionRepository implements RecognitionRepository {
 }
 
 class HttpCaptureRepository implements CaptureRepository {
-  async create(_payload: CreateCapturePayload): Promise<CaptureResult> {
-    return notImplemented()
+  async create(payload: CreateCapturePayload): Promise<CaptureResult> {
+    if (payload.confirmationType !== ConfirmationType.ManualSearch) return notImplemented()
+    const { speciesId, imageKey, idempotencyKey } = payload
+    return request<CaptureResult>({
+      url: API_ENDPOINTS.captures,
+      method: 'POST',
+      data: { speciesId, sourceAssetId: imageKey, idempotencyKey },
+    })
   }
 }
 
 class HttpCollectionRepository implements CollectionRepository {
+  async updateInstance(): Promise<void> {
+    return notImplemented()
+  }
+
   async listDiscoveredSpecies(_query: PageQuery): Promise<PageResult<DiscoveredSpeciesView>> {
     return notImplemented()
   }

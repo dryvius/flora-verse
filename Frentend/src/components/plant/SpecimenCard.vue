@@ -11,6 +11,7 @@ interface Props {
   family?: string
   capturedAt?: string
   count?: number
+  clue?: boolean
   isNew?: boolean
   compact?: boolean
   layout?: 'tile' | 'sheet'
@@ -23,6 +24,7 @@ const props = withDefaults(defineProps<Props>(), {
   family: '',
   capturedAt: '',
   count: 0,
+  clue: false,
   isNew: false,
   compact: false,
   layout: 'tile',
@@ -63,7 +65,7 @@ function rarityClass(rarity: PlantRarity): string {
 </script>
 
 <template>
-  <view class="journal" :class="[layout, { compact }]" @tap.stop="handleTap">
+  <view class="journal" :class="[layout, { compact, clue }]" @tap.stop="handleTap">
     <view class="liner" />
     <view class="corner tl"><view class="corner-in" /></view>
     <view class="corner tr"><view class="corner-in" /></view>
@@ -92,7 +94,7 @@ function rarityClass(rarity: PlantRarity): string {
           <view class="frond f" />
           <view class="curl" />
         </view>
-        <view class="seal">
+        <view v-if="!clue" class="seal">
           <view class="seal-ring">
             <text class="seal-word">标本</text>
           </view>
@@ -100,12 +102,13 @@ function rarityClass(rarity: PlantRarity): string {
         <view v-if="isNew" class="wax">
           <text class="wax-word">新</text>
         </view>
-        <view class="rarity" :class="rarityClass(rarity)">
+        <view v-if="!clue" class="rarity" :class="rarityClass(rarity)">
           <view class="rarity-dot" />
           <text class="rarity-text">{{ rarityLabel }}</text>
         </view>
       </view>
-      <view class="footer" :class="{ 'has-count': count > 0 }">
+      <view v-if="clue" class="clue-label">◆　查看线索　◆</view>
+      <view v-else class="footer" :class="{ 'has-count': count > 0 }">
         <view v-if="visibleTags.length" class="tags">
           <text v-for="tag in visibleTags" :key="tag" class="tag">{{ tag }}</text>
         </view>
@@ -877,4 +880,30 @@ function rarityClass(rarity: PlantRarity): string {
 .sheet .clasp-tick:nth-child(4) {
   bottom: 18rpx;
 }
+
+.clue.journal {
+  border-color: #695e3d;
+  background-image: repeating-linear-gradient(86deg, #050d0a33 0 1px, transparent 1px 4px),
+    linear-gradient(135deg, #20342a, #0e1a14 75%);
+}
+.clue .liner, .clue .corner, .clue .corner-in, .clue .clasp { opacity: .62; }
+.clue .title { font-size: 29rpx; color: #dbc491; letter-spacing: 2rpx; }
+.clue .ticket { background: #16241b; border-color: #7a6745; box-shadow: none; }
+.clue .ticket-en { font: 22rpx/1.4 Georgia, serif; color: #c3cead; letter-spacing: 0; }
+.clue .plate {
+  border-color: #79663f;
+  background: radial-gradient(ellipse, #324334, #0e1e17 75%);
+  box-shadow: inset 0 0 18rpx #07130d;
+}
+.clue .plate::before, .clue .plate::after {
+  content: "";
+  position: absolute;
+  width: 186rpx;
+  height: 186rpx;
+  border-radius: 50%;
+  border: 1px dashed #bba36466;
+}
+.clue .plate::after { width: 158rpx; height: 158rpx; border: 1px solid #cfb57544; }
+.clue .photo { width: 134rpx; height: 134rpx; mix-blend-mode: normal; }
+.clue-label { color: #dfbf7e; font-size: 22rpx; line-height: 36rpx; padding-top: 6rpx; }
 </style>

@@ -17,6 +17,7 @@ export interface RecognitionSimulation {
 }
 
 export interface MockDatabase {
+  featuredId?: string | null
   version: number
   user: UserProfile
   friends: FriendExplorer[]

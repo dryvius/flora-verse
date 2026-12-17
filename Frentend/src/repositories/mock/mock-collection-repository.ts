@@ -4,13 +4,26 @@ import { InstanceStatus } from '@/enums/instance-status'
 import { resolveMockImageUrl } from '@/repositories/mock/image-url'
 import { findSpecies, listActiveInstances, toInstanceCard } from '@/repositories/mock/mappers'
 import { paginate } from '@/repositories/mock/paginate'
-import { getMockDb } from '@/repositories/mock/store'
-import type { CollectionRepository } from '@/repositories/interfaces/collection-repository'
+import { getMockDb, mutateMockDb } from '@/repositories/mock/store'
+import type { ArchiveChanges, CollectionRepository } from '@/repositories/interfaces/collection-repository'
 import type { InstanceListQuery, PageQuery, PageResult } from '@/types/api'
 import type { DiscoveredSpeciesView, InstanceCard, InstanceDetailView, SpeciesDetailView } from '@/types/views'
 import { BusinessError } from '@/utils/business-error'
 
 export class MockCollectionRepository implements CollectionRepository {
+  async updateInstance(id: string, changes: ArchiveChanges): Promise<void> {
+    mutateMockDb(db => {
+      const item = db.instances.find(row => row.id === id && row.status === InstanceStatus.Active)
+      if (!item) throw new BusinessError(ERROR_CODES.INSTANCE_NOT_FOUND, '未找到该植物个体')
+      if (changes.nickname !== undefined) item.nickname = changes.nickname.trim().slice(0, 24) || null
+      if (changes.note !== undefined) item.note = changes.note.trim().slice(0, 500) || null
+      if (changes.favorite !== undefined) item.favorite = changes.favorite
+      if (changes.featured) db.featuredId = id
+      if (changes.featured === false && db.featuredId === id) db.featuredId = null
+      item.updatedAt = new Date().toISOString()
+    })
+  }
+
   async listDiscoveredSpecies(query: PageQuery): Promise<PageResult<DiscoveredSpeciesView>> {
     const db = getMockDb()
     const views = db.discoveries
@@ -82,6 +95,8 @@ export class MockCollectionRepository implements CollectionRepository {
       capturedAt: instance.capturedAt,
       discoveryType: capture.discoveryType,
       confirmationType: capture.confirmationType,
+      favorite: !!instance.favorite,
+      featured: db.featuredId === instance.id,
       nickname: instance.nickname,
       note: instance.note,
       relatedInstances

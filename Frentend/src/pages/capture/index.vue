@@ -7,11 +7,16 @@ import { useCaptureFrameLayout } from "@/composables/useCaptureFrameLayout";
 import { ERROR_CODES } from "@/constants/error-codes";
 import { useCaptureSessionStore } from "@/stores/capture-session-store";
 import { BusinessError, toUserMessage } from "@/utils/business-error";
-import { enterPrivatePage, openCapturePreview, showErrorToast } from "@/utils/navigation";
+import { enterPrivatePage, openCapturePreview, showRecognizing, showErrorToast } from "@/utils/navigation";
 import { hasAuthenticatedSession } from "@/utils/private-access";
 
 const session = useCaptureSessionStore();
 const { styles } = useCaptureFrameLayout();
+const quick = ref(false);
+function nextStep(): void {
+    if (quick.value) showRecognizing();
+    else openCapturePreview();
+}
 const locked = ref(false);
 const cameraReady = ref(false);
 const cameraFailed = ref(false);
@@ -38,13 +43,13 @@ const aimingLocked = computed((): boolean => {
 
 const lockStatus = computed((): string => {
     if (cameraFailed.value) {
-        return "镜头不可用，可改从相册选择";
+        return "镜头不可用 · 点击相册选图";
     }
     if (!cameraReady.value) {
         return "正在校准光线与焦距";
     }
     if (!locked.value) {
-        return "将整株放入圆环，并保持稳定";
+        return "将整株放入圆环，确保叶片清晰";
     }
     return "目标已锁定，按下下方快门";
 });
@@ -78,7 +83,7 @@ async function startFrom(source: "camera" | "album"): Promise<void> {
     try {
         const filePath = await choosePlantImage(source);
         session.beginSession(filePath);
-        openCapturePreview();
+        nextStep();
     } catch (error) {
         if (error instanceof BusinessError && error.code === ERROR_CODES.USER_CANCELLED) {
             return;
@@ -125,7 +130,7 @@ function handleShutter(): void {
                     return;
                 }
                 session.beginSession(path);
-                openCapturePreview();
+                nextStep();
             },
             fail: (): void => {
                 shooting.value = false;
@@ -145,7 +150,14 @@ function handleCameraError(): void {
     locked.value = false;
 }
 
+function retryCamera(): void {
+    cameraFailed.value = false;
+    cameraReady.value = false;
+    locked.value = false;
+}
+
 function handleCameraReady(): void {
+    locked.value = true;
     cameraFailed.value = false;
     cameraReady.value = true;
 }
@@ -172,7 +184,7 @@ function handleCameraReady(): void {
             <cover-view class="bracket bl" :style="styles.bracketBl" />
             <cover-view class="bracket br" :style="styles.bracketBr" />
             <cover-view class="obs-kicker" :style="styles.obsKicker">OBSERVATION MODE</cover-view>
-            <cover-view class="obs-name" :style="styles.obsName">BOTANICAL LENS v2.4</cover-view>
+            <cover-view class="obs-name" :style="styles.obsName">BOTANICAL LENS</cover-view>
             <cover-view class="stamp-date align-right" :style="styles.stampDate">{{ fieldDate }}</cover-view>
             <cover-view class="stamp-no align-right" :style="styles.stampNo">{{ fieldNo }}</cover-view>
             <cover-view class="scope" :class="{ 'is-locked': aimingLocked }" :style="styles.scope">
@@ -195,8 +207,8 @@ function handleCameraReady(): void {
                 <cover-view class="status-dot" :style="styles.statusDot" />
                 <cover-view class="status-text" :style="styles.statusText">{{ lockStatus }}</cover-view>
             </cover-view>
-            <cover-view class="shutter" :class="{ pressed }" :style="styles.shutter" @tap="handleShutter">
-                <cover-view class="shutter-label" :style="styles.shutterLabel">收录</cover-view>
+            <cover-view class="shutter" :class="{ pressed }" :style="styles.shutter" @tap="cameraFailed ? handleAlbum() : handleShutter()">
+                <cover-view class="shutter-label" :style="styles.shutterLabel">{{ cameraFailed ? '相册' : '拍摄' }}</cover-view>
             </cover-view>
         </cover-view>
         <!-- #endif -->
@@ -213,21 +225,23 @@ function handleCameraReady(): void {
         <!-- #endif -->
 
         <view class="dock-guide" :style="styles.guide">
-            <text class="guide-title">如何完成一次收录</text>
-            <view class="guide-steps">
-                <text class="guide-step"><text class="guide-no">01</text>对准整株</text>
-                <text class="guide-step"><text class="guide-no">02</text>保持稳定</text>
-                <text class="guide-step"><text class="guide-no">03</text>点击收录</text>
+            <view class="mode">
+                <view class="choice" :class="{ chosen: !quick }" @tap="quick = false">普通 · 先预览</view>
+                <view class="choice" :class="{ chosen: quick }" @tap="quick = true">快速 · 跳过预览</view>
             </view>
         </view>
-        <view class="dock-album" :style="styles.album" @tap="handleAlbum">
+        <view v-if="cameraFailed" class="dock-album retry" :style="styles.album" @tap="retryCamera">
+            <text class="album-title">重新打开相机</text>
+            <text class="album-desc">请确认已允许微信使用相机</text>
+        </view>
+        <view v-else class="dock-album" :style="styles.album" @tap="handleAlbum">
             <view class="album-icon">
                 <view class="album-frame" />
                 <view class="album-sun" />
             </view>
             <view class="album-copy">
-                <text class="album-title">从相册召唤</text>
-                <text class="album-desc">选择已经拍好的照片，收入手札</text>
+                <text class="album-title">从相册发现</text>
+                <text class="album-desc">选择一张叶片或花朵清晰的照片</text>
             </view>
         </view>
         <cover-view v-if="flashVisible" class="capture-flash" />
@@ -236,7 +250,21 @@ function handleCameraReady(): void {
 
 <style lang="scss" scoped>
 @import "../../styles/capture-hud.scss";
-
+.mode {
+    display: flex;
+    padding: 4px;
+    border: 1px solid #78633a;
+    border-radius: 6px;
+    background: #0b1711;
+}
+.choice { flex: 1; text-align: center; font-size: 14px; line-height: 44px; color: #a5b9aa; }
+.chosen {
+    background: linear-gradient(#39402a,#252c1c);
+    border-radius: 3px;
+    color: #f3d293;
+    box-shadow: inset 0 0 0 1px #b39255, inset 0 0 0 4px #252c1c, inset 0 0 0 5px #766537;
+}
+.retry { flex-direction: column; justify-content: center; }
 .page {
     width: 100%;
     position: relative;
@@ -264,45 +292,13 @@ function handleCameraReady(): void {
     box-sizing: border-box;
 }
 
-.dock-guide {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding: 0 16px;
-    border-left: 3px solid #d4a359;
-    border-radius: 10px;
-    background: rgba(16, 28, 22, 0.96);
-}
-
-.guide-title {
-    color: #e0c27c;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 1px;
-}
-
-.guide-steps {
-    margin-top: 8px;
-    display: flex;
-    justify-content: space-between;
-}
-
-.guide-step {
-    color: #c5d1c9;
-    font-size: 12px;
-}
-
-.guide-no {
-    margin-right: 4px;
-    color: #e0b56a;
-    font-family: Georgia, "Times New Roman", serif;
-}
+.dock-guide { display: flex; flex-direction: column; justify-content: center; }
 
 .dock-album {
     display: flex;
     align-items: center;
     padding: 0 16px;
-    border: 1px dashed rgba(212, 163, 89, 0.85);
+    border: 1px dashed #a38a54;
     border-radius: 12px;
     background: rgba(22, 36, 29, 0.96);
 }
@@ -351,7 +347,7 @@ function handleCameraReady(): void {
     display: block;
     margin-top: 4px;
     color: #9aa89f;
-    font-size: 12px;
+    font-size: 14px;
 }
 
 .capture-flash {

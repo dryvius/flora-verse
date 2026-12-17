@@ -15,7 +15,7 @@ const props = defineProps<Props>()
 const STEPS: JourneyStep[] = [
   { id: 1, label: '取景' },
   { id: 2, label: '确认' },
-  { id: 3, label: '解析' },
+  { id: 3, label: '辨识' },
   { id: 4, label: '收录' }
 ]
 

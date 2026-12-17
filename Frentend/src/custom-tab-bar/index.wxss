@@ -103,8 +103,8 @@
 }
 
 .label {
-  margin-top: 8rpx;
-  font-size: 20rpx;
+  margin-top: 4rpx;
+  font-size: 24rpx;
   line-height: 24rpx;
   letter-spacing: 1rpx;
 }

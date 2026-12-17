@@ -7,6 +7,8 @@ import LoadingState from "@/components/common/LoadingState.vue";
 import SpecimenSheetDeck from "@/components/plant/SpecimenSheetDeck.vue";
 import { usePageState } from "@/composables/usePageState";
 import { ConfirmationType } from "@/enums/confirmation-type";
+import { getRepositories } from "@/repositories/create-repository";
+import type { ArchiveChanges } from "@/repositories/interfaces/collection-repository";
 import { getInstanceDetail } from "@/services/collection-service";
 import type { InstanceCard, InstanceDetailView } from "@/types/views";
 import { toUserMessage } from "@/utils/business-error";
@@ -16,6 +18,32 @@ import { enterPrivatePage, openSpeciesDetail, showErrorToast } from "@/utils/nav
 const detail = ref<InstanceDetailView | null>(null);
 const deckItems = ref<InstanceCard[]>([]);
 const currentInstanceId = ref("");
+const editing = ref(false);
+const saving = ref(false);
+const nickname = ref("");
+const note = ref("");
+
+function editArchive(): void {
+    nickname.value = detail.value?.nickname ?? "";
+    note.value = detail.value?.note ?? "";
+    editing.value = true;
+}
+
+async function update(changes: ArchiveChanges): Promise<void> {
+    if (saving.value || switching.value || !detail.value) return;
+    saving.value = true;
+    const id = detail.value.instanceId;
+    try {
+        await getRepositories().collection.updateInstance(id, changes);
+        detail.value = await getInstanceDetail(id);
+        editing.value = false;
+        uni.showToast({ title: "已保存", icon: "success" });
+    } catch (error) {
+        showErrorToast(toUserMessage(error, "保存失败，请重试"));
+    } finally {
+        saving.value = false;
+    }
+}
 const switching = ref(false);
 const { isLoading, isError, isSuccess, errorMessage, prepareLoad, isCurrentLoad, setSuccess, setError } =
     usePageState();
@@ -93,7 +121,7 @@ function handleSpecies(): void {
 }
 
 async function handleDeckSelect(card: InstanceCard): Promise<void> {
-    if (switching.value || card.instanceId === detail.value?.instanceId) {
+    if (editing.value || saving.value || switching.value || card.instanceId === detail.value?.instanceId) {
         return;
     }
     switching.value = true;
@@ -112,7 +140,20 @@ async function handleDeckSelect(card: InstanceCard): Promise<void> {
         <view v-else-if="isSuccess && detail">
             <SpecimenSheetDeck :items="deckItems" :active-id="detail.instanceId" @select="handleDeckSelect" />
             <text v-if="switching" class="switching">正在翻阅另一份个体档案…</text>
-            <view class="block">
+            <view v-if="editing" class="block">
+                <text class="label">昵称</text>
+                <input v-model="nickname" maxlength="24" class="field" placeholder="给这株植物取个名字" />
+                <text class="label">观察笔记 · {{ note.length }} / 500</text>
+                <textarea v-model="note" maxlength="500" class="field notes" placeholder="记录它的样子和相遇的故事" />
+                <AppButton text="保存档案" :loading="saving" @tap="update({ nickname, note })" />
+                <AppButton type="ghost" text="取消" :disabled="saving" @tap="editing = false" />
+            </view>
+            <view v-else class="block">
+                <view class="tools">
+                    <text @tap="update({ favorite: !detail.favorite })">{{ detail.favorite ? '★ 已喜欢' : '☆ 喜欢' }}</text>
+                    <text @tap="update({ featured: !detail.featured })">{{ detail.featured ? '恢复自动展示' : '展示在营地' }}</text>
+                    <text @tap="editArchive">编辑档案</text>
+                </view>
                 <text class="label">收录时间</text>
                 <text class="value">{{ formatDateTime(detail.capturedAt) }}</text>
                 <text class="label">确认方式</text>
@@ -128,6 +169,10 @@ async function handleDeckSelect(card: InstanceCard): Promise<void> {
 </template>
 
 <style lang="scss" scoped>
+.tools { display: flex; justify-content: space-between; color: var(--color-brass-hi); font-size: 26rpx; }
+.tools text { padding: 20rpx 0; }
+.field { width: 100%; box-sizing: border-box; background: var(--bg-main); color: var(--text-primary); border-radius: 14rpx; height: 84rpx; padding: 16rpx; margin: 12rpx 0 24rpx; }
+.notes { height: 240rpx; }
 .page {
     min-height: 100vh;
     padding: 24rpx 32rpx 48rpx;

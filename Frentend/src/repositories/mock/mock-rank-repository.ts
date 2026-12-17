@@ -1,4 +1,3 @@
-import { DEMO_USER_ID } from '@/constants/app'
 import { RankMetric } from '@/enums/rank-metric'
 import { sumSpeciesCombatPower } from '@/repositories/mock/combat'
 import { getMockDb } from '@/repositories/mock/store'
@@ -18,7 +17,7 @@ export class MockRankRepository implements RankRepository {
     const selfSpeciesIds = [
       ...new Set(
         db.discoveries
-          .filter((item) => item.userId === DEMO_USER_ID)
+          .filter((item) => item.userId === db.user.id)
           .map((item) => item.speciesId),
       ),
     ]

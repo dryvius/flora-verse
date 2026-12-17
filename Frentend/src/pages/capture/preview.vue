@@ -29,16 +29,16 @@ function handleContinue(): void {
 
 <template>
   <view class="page">
-    <image v-if="hasImage" class="preview" :src="session.localFilePath" mode="aspectFill" />
+    <image v-if="hasImage" class="preview" :src="session.localFilePath" mode="aspectFit" />
     <view v-else class="empty">未找到待识别照片</view>
     <view class="panel">
       <CaptureJourney :current-step="2" />
-      <text class="kicker">TARGET LOCKED</text>
+      <text class="kicker">照片预览</text>
       <text class="title">确认这张照片？</text>
-      <text class="desc">它只会作为识别建议的来源。确认物种前，不会创建收藏。</text>
-      <AppButton text="开始解析" :disabled="!hasImage" @tap="handleContinue" />
+      <text class="desc">请检查叶片是否清晰、主体是否完整。确认物种后才会保存照片。</text>
+      <AppButton text="开始辨识" :disabled="!hasImage" @tap="handleContinue" />
       <view class="gap" />
-      <AppButton text="重新锁定" type="ghost" @tap="handleRetake" />
+      <AppButton text="重新拍摄" type="ghost" @tap="handleRetake" />
     </view>
   </view>
 </template>

@@ -1,4 +1,4 @@
-import { DEMO_USER_ID, MOCK_RECOGNITION_DELAY_MS } from '@/constants/app'
+import { MOCK_RECOGNITION_DELAY_MS } from '@/constants/app'
 import { ERROR_CODES } from '@/constants/error-codes'
 import { RecognitionStatus } from '@/enums/recognition-status'
 import { delay } from '@/repositories/mock/delay'
@@ -67,7 +67,7 @@ export class MockRecognitionRepository implements RecognitionRepository {
     const createdAt = nowIso()
     const task: RecognitionTask = {
       id: createId('task'),
-      userId: DEMO_USER_ID,
+      userId: getMockDb().user.id,
       imageKey: payload.imageKey,
       provider: 'floraverse-mock',
       modelVersion: 'mock-v1',

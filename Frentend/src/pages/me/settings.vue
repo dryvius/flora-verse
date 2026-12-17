@@ -42,9 +42,9 @@ function handleLogout(): void {
     <view class="page">
         <text class="kicker">PRIVACY</text>
         <text class="title">设置与隐私</text>
-        <text class="body">当前为 Mock MVP：使用固定演示用户，不采集精确位置，也不会把照片发送到真实识别服务。</text>
-        <text class="body">植物照片仅保存在本机 Mock 存储中，用于演示收录、图鉴和详情回看。</text>
-        <text class="body">账号注销、图鉴搜索筛选与成就将在后续阶段提供。</text>
+        <text class="body">账号登录使用在线服务。植物辨识为本机模拟，不上传照片，也不采集精确位置。</text>
+        <text class="body">收藏和照片按账号保存在本机，暂不跨设备同步。清理应用数据前请保留原图。</text>
+        <text class="body">模拟候选仅供体验，请根据实际特征确认物种。</text>
         <view v-if="showLogout" class="logout" :class="{ 'logout--busy': loggingOut }" @tap="handleLogout">
             <text>{{ logoutAction }}</text>
             <text class="arrow">›</text>

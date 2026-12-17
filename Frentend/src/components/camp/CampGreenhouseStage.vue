@@ -32,7 +32,7 @@ function handleTap(instanceId: string): void {
           <view class="light-shaft" />
 
           <view class="hud-top">
-            <text class="kicker">GREENHOUSE · FEATURED</text>
+            <text class="kicker">温室展示</text>
             <text class="status">{{ plant.statusLabel }}</text>
           </view>
 
@@ -43,7 +43,7 @@ function handleTap(instanceId: string): void {
               <text class="family">{{ plant.family }} · {{ plant.locationLabel }}</text>
             </view>
             <view class="power">
-              <text class="power-label">战力</text>
+              <text class="power-label">温室战力</text>
               <text class="power-value">{{ plant.effectiveCombatPower }}</text>
               <text class="power-bonus">↑{{ plant.bonusPercent }}%</text>
             </view>
@@ -183,7 +183,7 @@ function handleTap(instanceId: string): void {
 }
 
 .kicker {
-  font-size: 16rpx;
+  font-size: 22rpx;
   letter-spacing: 3rpx;
   color: rgba(45, 52, 40, 0.78);
   font-family: Georgia, 'Times New Roman', serif;
@@ -194,7 +194,7 @@ function handleTap(instanceId: string): void {
 }
 
 .status {
-  font-size: 18rpx;
+  font-size: 22rpx;
   color: #7bc896;
   letter-spacing: 2rpx;
   padding: 4rpx 12rpx;
@@ -239,7 +239,7 @@ function handleTap(instanceId: string): void {
 }
 
 .latin {
-  font-size: 20rpx;
+  font-size: 22rpx;
   line-height: 28rpx;
   color: #d5ddd6;
   font-style: italic;
@@ -249,7 +249,7 @@ function handleTap(instanceId: string): void {
 
 .family {
   margin-top: 4rpx;
-  font-size: 18rpx;
+  font-size: 22rpx;
   color: #b7c4bb;
   letter-spacing: 1rpx;
   text-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.6);
@@ -267,7 +267,7 @@ function handleTap(instanceId: string): void {
 }
 
 .power-label {
-  font-size: 16rpx;
+  font-size: 22rpx;
   letter-spacing: 3rpx;
   color: #8ba895;
 }
@@ -281,7 +281,7 @@ function handleTap(instanceId: string): void {
 }
 
 .power-bonus {
-  font-size: 18rpx;
+  font-size: 22rpx;
   color: #7bc896;
 }
 </style>

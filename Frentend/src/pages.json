@@ -11,7 +11,7 @@
     {
       "path": "pages/collection/index",
       "style": {
-        "navigationBarTitleText": "植物谱",
+        "navigationBarTitleText": "植物图鉴",
         "backgroundColorContent": "#0F1914"
       }
     },
@@ -40,14 +40,14 @@
     {
       "path": "pages/capture/preview",
       "style": {
-        "navigationBarTitleText": "锁定目标",
+        "navigationBarTitleText": "照片预览",
         "backgroundColorContent": "#0F1914"
       }
     },
     {
       "path": "pages/capture/recognizing",
       "style": {
-        "navigationBarTitleText": "解析中",
+        "navigationBarTitleText": "辨识中",
         "navigationStyle": "custom",
         "backgroundColorContent": "#0F1914"
       }

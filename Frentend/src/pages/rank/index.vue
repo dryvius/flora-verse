@@ -22,7 +22,6 @@ const METRIC_OPTIONS: { id: RankMetric; label: string }[] = [
 ];
 
 const metric = ref<RankMetric>(RankMetric.SpeciesCount);
-const metricMenuOpen = ref(false);
 const board = ref<FriendRankBoard | null>(null);
 const {
     isLoading,
@@ -36,10 +35,6 @@ const {
     setEmpty,
     setError,
 } = usePageState();
-
-const metricLabel = computed((): string => {
-    return METRIC_OPTIONS.find(item => item.id === metric.value)?.label ?? "物种数量";
-});
 
 const selfRankText = computed((): string => {
     if (!board.value?.selfRank) {
@@ -68,7 +63,6 @@ onShow((): void => {
     if (!enterPrivatePage()) {
         return;
     }
-    metricMenuOpen.value = false;
     void loadRanking(metric.value);
 });
 
@@ -90,16 +84,7 @@ async function loadRanking(nextMetric: RankMetric): Promise<void> {
     }
 }
 
-function toggleMetricMenu(): void {
-    metricMenuOpen.value = !metricMenuOpen.value;
-}
-
-function closeMetricMenu(): void {
-    metricMenuOpen.value = false;
-}
-
 function handleMetricSelect(nextMetric: RankMetric): void {
-    metricMenuOpen.value = false;
     if (metric.value === nextMetric) {
         return;
     }
@@ -116,14 +101,6 @@ function formatScore(entry: FriendRankEntry): string {
 
 function scoreUnit(): string {
     return metric.value === RankMetric.SpeciesCount ? "种" : "战力";
-}
-
-function podiumEnLabel(): string {
-    return metric.value === RankMetric.SpeciesCount ? "Collected" : "Power";
-}
-
-function podiumEnSuffix(): string {
-    return metric.value === RankMetric.SpeciesCount ? "Species" : "";
 }
 
 function podiumZhLabel(): string {
@@ -166,7 +143,6 @@ function emblemLeaf(rank: number): string {
         <view class="mote mote-c" />
         <view class="mote mote-d" />
         <view class="mote mote-e" />
-        <view v-if="metricMenuOpen" class="menu-mask" @tap="closeMetricMenu" />
 
         <view class="header">
             <text class="kicker">FRIEND LEADERBOARD</text>
@@ -185,27 +161,14 @@ function emblemLeaf(rank: number): string {
                     <view class="fern-blade b3" />
                 </view>
             </view>
-            <text class="subtitle">与好友比拼收录广度与植物战力</text>
-
             <view class="toolbar">
-                <text class="self-hint">{{ selfRankText }}</text>
-                <view class="metric-wrap">
-                    <view class="metric-trigger" @tap.stop="toggleMetricMenu">
-                        <text class="metric-label">{{ metricLabel }}</text>
-                        <view class="metric-caret" :class="{ open: metricMenuOpen }" />
-                    </view>
-                    <view v-if="metricMenuOpen" class="metric-menu">
-                        <view
-                            v-for="item in METRIC_OPTIONS"
-                            :key="item.id"
-                            class="metric-option"
-                            :class="{ active: metric === item.id }"
-                            @tap.stop="handleMetricSelect(item.id)">
-                            <text>{{ item.label }}</text>
-                        </view>
-                    </view>
+                <view v-for="option in METRIC_OPTIONS" :key="option.id" class="metric-tab"
+                    :class="{ chosen: metric === option.id }" @tap="handleMetricSelect(option.id)">
+                    <text v-if="metric === option.id">◆　</text>{{ option.label }}
                 </view>
             </view>
+            <text class="self-hint">{{ selfRankText }}</text>
+            <text class="subtitle">{{ metric === RankMetric.SpeciesCount ? '同种植物只计一次' : '累计物种基础战力，不含温室加成' }}</text>
         </view>
 
         <LoadingState v-if="isLoading" text="同步好友战报" />
@@ -231,11 +194,6 @@ function emblemLeaf(rank: number): string {
                         <view class="divider-line" />
                         <view class="divider-dot" />
                         <view class="divider-line" />
-                    </view>
-                    <view class="stat-line en">
-                        <text class="stat-label">{{ podiumEnLabel() }}</text>
-                        <text class="stat-num">{{ formatScore(podiumSecond) }}</text>
-                        <text v-if="podiumEnSuffix()" class="stat-label">{{ podiumEnSuffix() }}</text>
                     </view>
                     <view class="stat-line zh">
                         <text class="stat-label">{{ podiumZhLabel() }}</text>
@@ -269,11 +227,6 @@ function emblemLeaf(rank: number): string {
                             <view class="divider-dot" />
                             <view class="divider-line" />
                         </view>
-                        <view class="stat-line en">
-                            <text class="stat-label">{{ podiumEnLabel() }}</text>
-                            <text class="stat-num">{{ formatScore(podiumFirst) }}</text>
-                            <text v-if="podiumEnSuffix()" class="stat-label">{{ podiumEnSuffix() }}</text>
-                        </view>
                         <view class="stat-line zh">
                             <text class="stat-label">{{ podiumZhLabel() }}</text>
                             <text class="stat-num">{{ formatScore(podiumFirst) }}</text>
@@ -299,11 +252,6 @@ function emblemLeaf(rank: number): string {
                         <view class="divider-line" />
                         <view class="divider-dot" />
                         <view class="divider-line" />
-                    </view>
-                    <view class="stat-line en">
-                        <text class="stat-label">{{ podiumEnLabel() }}</text>
-                        <text class="stat-num">{{ formatScore(podiumThird) }}</text>
-                        <text v-if="podiumEnSuffix()" class="stat-label">{{ podiumEnSuffix() }}</text>
                     </view>
                     <view class="stat-line zh">
                         <text class="stat-label">{{ podiumZhLabel() }}</text>
@@ -363,7 +311,7 @@ function emblemLeaf(rank: number): string {
 .page {
     position: relative;
     min-height: 100vh;
-    padding: 24rpx 28rpx 180rpx;
+    padding: 24rpx 28rpx calc(220rpx + env(safe-area-inset-bottom));
     overflow-x: hidden;
     background-color: #0c1611;
     background-image:
@@ -444,11 +392,6 @@ function emblemLeaf(rank: number): string {
     }
 }
 
-.menu-mask {
-    position: fixed;
-    inset: 0;
-    z-index: 20;
-}
 
 .header {
     position: relative;
@@ -553,90 +496,23 @@ function emblemLeaf(rank: number): string {
     min-height: 52rpx;
 }
 
-.self-hint {
+.metric-tab {
     flex: 1;
-    min-width: 0;
-    font-size: 22rpx;
-    line-height: 52rpx;
-    color: #8ba895;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 80rpx;
+    text-align: center;
+    font-size: 28rpx;
+    color: #adbfaf;
+    background: #102219;
+    border: 1px solid #364b3b;
+    border-radius: 6rpx 18rpx;
 }
-
-.metric-wrap {
-    position: relative;
-    flex-shrink: 0;
+.metric-tab.chosen {
+    color: #ffdc92;
+    border-color: #b18d4f;
+    background: linear-gradient(120deg,#453c23,#202d20);
+    box-shadow: inset 0 0 0 5rpx #18261b, inset 0 0 0 6rpx #8e7747;
 }
-
-.metric-trigger {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-    gap: 8rpx;
-    height: 52rpx;
-    padding: 0 16rpx;
-    box-sizing: border-box;
-    border-radius: 999rpx;
-    border: 1rpx solid rgba(232, 197, 106, 0.55);
-    background: linear-gradient(180deg, rgba(36, 28, 16, 0.72), rgba(16, 28, 22, 0.88));
-    box-shadow:
-        inset 0 1rpx 0 rgba(255, 236, 196, 0.28),
-        0 4rpx 10rpx rgba(0, 0, 0, 0.25);
-}
-
-.metric-label {
-    font-size: 22rpx;
-    line-height: 22rpx;
-    height: 22rpx;
-    color: #e8c98a;
-    font-weight: 600;
-}
-
-.metric-caret {
-    width: 0;
-    height: 0;
-    flex-shrink: 0;
-    border-left: 7rpx solid transparent;
-    border-right: 7rpx solid transparent;
-    border-top: 9rpx solid #e8c98a;
-    transition: transform 0.2s ease;
-    transform-origin: 50% 40%;
-}
-
-.metric-caret.open {
-    transform: rotate(180deg);
-}
-
-.metric-menu {
-    position: absolute;
-    top: calc(100% + 8rpx);
-    right: 0;
-    z-index: 2;
-    min-width: 200rpx;
-    padding: 8rpx;
-    border-radius: 12rpx;
-    border: 1rpx solid rgba(212, 163, 89, 0.35);
-    background: #14241c;
-    box-shadow: 0 12rpx 28rpx rgba(0, 0, 0, 0.45);
-}
-
-.metric-option {
-    height: 64rpx;
-    padding: 0 20rpx;
-    border-radius: 8rpx;
-    display: flex;
-    align-items: center;
-    font-size: 24rpx;
-    color: #8ba895;
-}
-
-.metric-option.active {
-    color: #f2d58d;
-    background: rgba(212, 163, 89, 0.14);
-}
-
+.self-hint { display: block; margin-top: 24rpx; color: #ead198; font-size: 29rpx; }
 .board {
     position: relative;
     z-index: 1;
@@ -1029,9 +905,6 @@ function emblemLeaf(rank: number): string {
     white-space: nowrap;
 }
 
-.stat-line.en {
-    margin-top: 0;
-}
 
 .stat-line.zh {
     margin-top: 6rpx;
@@ -1045,27 +918,12 @@ function emblemLeaf(rank: number): string {
     font-weight: 500;
 }
 
-.stat-line.en .stat-label,
-.stat-line.en .stat-num {
-    font-size: 16rpx;
-    line-height: 22rpx;
-    height: 22rpx;
-    letter-spacing: 0.5rpx;
-    color: #8ba895;
-}
 
 .stat-line.zh .stat-label,
 .stat-line.zh .stat-num {
     color: #9aa89f;
 }
 
-.place-1 .stat-line.en .stat-label,
-.place-1 .stat-line.en .stat-num {
-    font-size: 18rpx;
-    line-height: 24rpx;
-    height: 24rpx;
-    color: #c9b48a;
-}
 
 .place-1 .stat-line.zh .stat-label,
 .place-1 .stat-line.zh .stat-num {
@@ -1290,4 +1148,7 @@ function emblemLeaf(rank: number): string {
     min-width: 120rpx;
     height: 44rpx;
 }
+.podium .stat-line.zh .stat-label,
+.podium .stat-line.zh .stat-num { font-size: 23rpx; line-height: 32rpx; height: 32rpx; }
+.subtitle { font-size: 24rpx; color: #afc0ad; }
 </style>

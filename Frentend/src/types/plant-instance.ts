@@ -5,6 +5,7 @@ export interface PlantInstance {
   userId: string
   speciesId: string
   captureId: string
+  favorite?: boolean
   nickname: string | null
   coverImageKey: string
   note: string | null

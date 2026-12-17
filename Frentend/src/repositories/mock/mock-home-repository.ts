@@ -49,6 +49,8 @@ function resolveFeaturedPlant(
     }
   }
 
+  const pinned = instances.find(item => item.id === db.featuredId)
+  if (pinned) featured = pinned
   const species = findSpecies(db, featured.speciesId)
   const card = toInstanceCard(db, featured)
   if (!species || !card) {

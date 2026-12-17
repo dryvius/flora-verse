@@ -9,79 +9,51 @@ function handleExplore(): void {
 </script>
 
 <template>
-  <view class="empty">
-    <view class="brass-outer">
-      <view class="brass-inner">
-        <text class="kicker">GREENHOUSE · AWAITING</text>
-        <text class="title">温室仍是空的</text>
-        <text class="desc">收录第一株植物后，这里将展示你的明星标本与环境加成。</text>
-        <view class="cta" @tap="handleExplore">
-          <text class="cta-text">出发探索</text>
-        </view>
-      </view>
+  <view class="scene">
+    <image class="art" src="/static/conservatory.jpg" mode="aspectFill" />
+    <view class="rim" />
+    <text class="plate">GREENHOUSE　·　01</text>
+    <view class="foreground">
+      <text class="title">林间温室</text>
+      <text class="desc">收录第一株植物，点亮温室。</text>
+      <view class="cta" hover-class="pressed" @tap="handleExplore">◆　出发探索　◆</view>
     </view>
   </view>
 </template>
 
-<style lang="scss" scoped>
-.empty {
-  width: 100%;
-}
-
-.brass-outer {
-  padding: 3rpx;
+<style scoped>
+.scene {
+  position: relative;
+  border: 2rpx solid #b29153;
   border-radius: 18rpx;
-  background: linear-gradient(145deg, rgba(232, 196, 138, 0.45), rgba(122, 84, 36, 0.3), rgba(232, 196, 138, 0.4));
+  padding: 10rpx;
+  background: linear-gradient(130deg,#605636,#14271c 25%,#0e1c15 70%,#5d4a29);
+  box-shadow: 0 10rpx 24rpx #050d0999, inset 0 0 0 5rpx #102016;
+  overflow: hidden;
 }
-
-.brass-inner {
-  min-height: 420rpx;
-  padding: 48rpx 36rpx;
-  border-radius: 16rpx;
-  border: 1rpx solid rgba(212, 163, 89, 0.18);
-  background:
-    radial-gradient(circle at 50% 30%, rgba(212, 163, 89, 0.08), transparent 50%),
-    #0c1812;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
+.art { display: block; width: 100%; height: 492rpx; border-radius: 10rpx; }
+.rim {
+  position: absolute; inset: 10rpx; z-index: 2; border: 1px solid #e5c88180;
+  border-radius: 10rpx; pointer-events: none;
+  box-shadow: inset 0 0 70rpx #051009cc;
 }
-
-.kicker {
-  font-size: 16rpx;
-  letter-spacing: 3rpx;
-  color: rgba(232, 196, 138, 0.7);
-  font-family: Georgia, 'Times New Roman', serif;
+.plate {
+  position: absolute; top: 28rpx; left: 30rpx; z-index: 3;
+  color: #eed39a; background: #0c1812de; padding: 8rpx 16rpx;
+  border: 1px solid #b19664; font: 20rpx/1.4 Georgia,serif; letter-spacing: 2rpx;
 }
-
-.title {
-  margin-top: 18rpx;
-  font-size: 36rpx;
-  color: #ece9df;
-  font-family: 'Songti SC', 'STSong', 'Noto Serif SC', Georgia, 'Times New Roman', serif;
+.foreground {
+  position: relative; margin-top: -268rpx; padding: 90rpx 26rpx 34rpx;
+  text-align: center; background: linear-gradient(transparent, #08170ee0 46%, #0c1b13 90%);
 }
-
-.desc {
-  margin-top: 14rpx;
-  font-size: 22rpx;
-  line-height: 34rpx;
-  color: #7f9186;
-  max-width: 420rpx;
-}
-
+.title { font: bold 45rpx/1.3 'Songti SC',serif; letter-spacing: 8rpx; color: #fff0cc; text-shadow: 0 4rpx 10rpx #04150d; }
+.desc { display: block; color: #cddbc9; font-size: 26rpx; margin: 10rpx 0 24rpx; }
 .cta {
-  margin-top: 32rpx;
-  padding: 14rpx 36rpx;
-  border: 1rpx solid rgba(212, 163, 89, 0.45);
-  background: rgba(212, 163, 89, 0.12);
+  position: relative; z-index: 3; width: 322rpx; margin: 0 auto; color: #ffdfa0;
+  line-height: 82rpx; font-size: 29rpx; font-weight: bold; letter-spacing: 3rpx;
+  border: 2rpx solid #d6b068; border-radius: 6rpx 18rpx;
+  background: linear-gradient(170deg,#52472b,#222c1b 80%);
+  box-shadow: inset 0 0 0 5rpx #20271a, inset 0 0 0 7rpx #9c814a, 0 6rpx 15rpx #0006;
 }
-
-.cta-text {
-  font-size: 24rpx;
-  letter-spacing: 4rpx;
-  color: #e8c48a;
-  font-family: 'Songti SC', 'STSong', 'Noto Serif SC', Georgia, 'Times New Roman', serif;
-}
+.pressed { transform: translateY(3rpx); }
 </style>

@@ -104,10 +104,6 @@ function handleOpenCodex(): void {
                         :show-codex="showPrivate"
                         @open-profile="handleOpenProfile" />
 
-                    <view class="block weather">
-                        <CampWeatherStation :station="overview.weatherStation" />
-                    </view>
-
                     <view class="block stage">
                         <CampGreenhouseStage
                             v-if="overview.featuredPlant"
@@ -117,7 +113,16 @@ function handleOpenCodex(): void {
                         <CampGreenhouseEmpty v-else @explore="handleCapture" />
                     </view>
 
-                    <view v-if="showPrivate" class="block rail">
+                    <CampWeatherStation :station="overview.weatherStation" />
+                    <view v-if="!overview.featuredPlant" class="mission" @tap="showPrivate ? handleOpenCodex() : handleOpenProfile()">
+                        <view>
+                            <text class="eyebrow">◆　探索线索 · 01</text>
+                            <text class="mission-title">寻找心形的叶子</text>
+                            <text class="note">{{ showPrivate ? '从窗台上的藤蔓找起，去图鉴核对特征' : '登录后，查看图鉴里的探索线索' }}</text>
+                        </view>
+                        <text class="arrow">›</text>
+                    </view>
+                    <view v-if="showPrivate && overview.recentInstances.length" class="block rail">
                         <CampRecentRail
                             :items="overview.recentInstances"
                             @open-item="handleInstanceTap"
@@ -125,8 +130,8 @@ function handleOpenCodex(): void {
                     </view>
 
                     <ErrorState v-if="isError" class="inline-error" :message="errorMessage" @action="loadOverview" />
-                    <view v-else-if="isSuccess && showPrivate" class="footer-note">
-                        <text class="footer-text">完整标本合集请前往图鉴翻阅</text>
+                    <view v-else-if="isSuccess && showPrivate && overview.featuredPlant" class="footer-note" @tap="handleOpenCodex">
+                        <text class="footer-text">去图鉴寻找线索或更换展示植物 ›</text>
                     </view>
                 </template>
             </view>
@@ -137,67 +142,22 @@ function handleOpenCodex(): void {
     </view>
 </template>
 
-<style lang="scss" scoped>
-.page {
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    background-color: #0d1c14;
-    background-image:
-        radial-gradient(rgba(212, 163, 89, 0.045) 1px, transparent 0),
-        radial-gradient(ellipse at 80% 0%, rgba(212, 163, 89, 0.06), transparent 42%);
-    background-size:
-        24rpx 24rpx,
-        100% 60%;
+<style scoped>
+.page { height: 100vh; background: radial-gradient(#d4a3590e 1px, transparent 0) 0 0 / 24rpx 24rpx, #0e1914; }
+.board { height: 100%; }
+.content { padding: 28rpx 32rpx calc(220rpx + env(safe-area-inset-bottom)); }
+.stage { margin-top: 28rpx; }
+.mission {
+    display: flex; justify-content: space-between; align-items: center; padding: 30rpx 32rpx;
+    border: 1px solid #8c7546; border-radius: 6rpx 24rpx;
+    background: linear-gradient(120deg,#253929,#102119 85%);
+    box-shadow: inset 0 0 0 6rpx #15271d, inset 0 0 0 7rpx #766642;
 }
-
-.board {
-    flex: 1;
-    min-height: 0;
-    height: 100%;
-}
-
-.content {
-    padding: 28rpx 28rpx 56rpx;
-    box-sizing: border-box;
-}
-
-/* #ifdef H5 */
-.content {
-    padding-bottom: 260rpx;
-}
-/* #endif */
-
-.block {
-    margin-top: 24rpx;
-}
-
-.weather {
-    margin-top: 22rpx;
-}
-
-.stage {
-    margin-top: 28rpx;
-}
-
-.rail {
-    margin-top: 36rpx;
-}
-
-.footer-note {
-    margin-top: 28rpx;
-    display: flex;
-    justify-content: center;
-}
-
-.footer-text {
-    font-size: 18rpx;
-    letter-spacing: 2rpx;
-    color: #5f7268;
-}
-
-.inline-error {
-    margin-top: 24rpx;
-}
+.eyebrow { color: #d9b66e; font-size: 23rpx; letter-spacing: 3rpx; }
+.mission-title { display: block; margin: 10rpx 0; font-size: 34rpx; color: #f2e7ca; font-weight: bold; }
+.note { font-size: 25rpx; color: #abc2b0; }
+.arrow { font-size: 46rpx; color: #e6be77; }
+.rail { margin-top: 32rpx; }
+.footer-note { margin-top: 32rpx; font-size: 26rpx; text-align: center; color: #d5c394; }
+.inline-error { margin-top: 24rpx; }
 </style>

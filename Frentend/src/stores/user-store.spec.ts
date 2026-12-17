@@ -5,7 +5,7 @@ import { DEMO_USER_ID } from '@/constants/app'
 import { ERROR_CODES } from '@/constants/error-codes'
 import { STORAGE_KEYS } from '@/constants/storage-keys'
 import { AuthStatus } from '@/enums/auth-status'
-import { getMockDb, initMockDatabase } from '@/repositories/mock/store'
+import { getMockDb, initMockDatabase, setCollectionOwner } from '@/repositories/mock/store'
 import { useUserStore } from '@/stores/user-store'
 import type { BackendUserProfile } from '@/types/auth'
 import { getCapturedRequests, resetUniMock, setRequestHandler } from '@/test/uni-mock'
@@ -88,6 +88,7 @@ const freshUser: BackendUserProfile = {
 describe('UserStore 认证状态', () => {
   beforeEach((): void => {
     vi.unstubAllEnvs()
+    setCollectionOwner(null)
     resetUniMock()
     setActivePinia(createPinia())
   })

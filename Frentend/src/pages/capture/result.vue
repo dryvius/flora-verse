@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { onLoad } from "@dcloudio/uni-app";
+import { onLoad, onShow } from "@dcloudio/uni-app";
 import { computed, ref } from "vue";
 import AppButton from "@/components/common/AppButton.vue";
 import CaptureJourney from "@/components/capture/CaptureJourney.vue";
 import GameBadge from "@/components/game/GameBadge.vue";
 import { ConfirmationType } from "@/enums/confirmation-type";
 import { DiscoveryType } from "@/enums/discovery-type";
+import { resolveImageUrl } from "@/services/image-service";
 import { confirmCapture } from "@/services/capture-service";
 import { useCaptureSessionStore } from "@/stores/capture-session-store";
 import { toUserMessage } from "@/utils/business-error";
@@ -14,6 +15,10 @@ import { enterPrivatePage, openCandidates, openCaptureSuccess, showErrorToast, s
 const session = useCaptureSessionStore();
 const primary = computed(() => session.task?.candidates[0] ?? null);
 const submitting = ref(false);
+
+onShow(() => {
+    if (session.successView) switchToCapture();
+});
 
 onLoad((): void => {
     if (!enterPrivatePage()) {
@@ -43,7 +48,7 @@ async function handleConfirm(): Promise<void> {
             speciesId: result.species.id,
             chineseName: result.species.chineseName,
             scientificName: result.species.scientificName,
-            coverImageUrl: session.localFilePath,
+            coverImageUrl: resolveImageUrl(result.instance.coverImageKey),
             capturedAt: result.instance.capturedAt,
             discoveryType: result.isFirstDiscovery ? DiscoveryType.First : DiscoveryType.Repeat,
             collectionCode: result.instance.id.slice(-8).toUpperCase(),
@@ -58,14 +63,17 @@ async function handleConfirm(): Promise<void> {
 }
 
 function handleWrong(): void {
+    if (submitting.value) return;
     openCandidates();
 }
 
 function handleRetake(): void {
+    if (submitting.value) return;
     switchToCapture();
 }
 
 function handleCancel(): void {
+    if (submitting.value) return;
     session.reset();
     switchToCapture();
 }
@@ -73,20 +81,18 @@ function handleCancel(): void {
 
 <template>
     <view v-if="primary" class="page">
-        <image class="photo" :src="session.localFilePath" mode="aspectFill" />
+        <image class="photo" :src="session.localFilePath" mode="aspectFit" />
         <view class="panel">
             <CaptureJourney :current-step="3" />
-            <GameBadge text="识别建议" tone="ghost" />
+            <GameBadge text="模拟辨识 · 请核对物种" tone="ghost" />
             <text class="name">{{ primary.chineseName }}</text>
             <text class="sci">{{ primary.scientificName }}</text>
             <text class="meta">{{ primary.family }} · {{ primary.genus }}</text>
-            <text v-if="primary.confidence !== null" class="conf">
-                参考匹配 {{ Math.round(primary.confidence * 100) }}%
-            </text>
+            <text class="conf">模拟结果仅供演示，可手动搜索并纠正</text>
             <view class="gap" />
             <AppButton text="确认收录" :loading="submitting" @tap="handleConfirm" />
             <view class="gap" />
-            <AppButton text="不是这种植物" type="secondary" @tap="handleWrong" />
+            <AppButton text="对比候选或搜索物种" type="secondary" @tap="handleWrong" />
             <view class="links">
                 <text @tap="handleRetake">重新拍摄</text>
                 <text @tap="handleCancel">放弃本次</text>
@@ -98,7 +104,7 @@ function handleCancel(): void {
 <style lang="scss" scoped>
 .page {
     min-height: 100vh;
-    background: #07140f;
+    background: var(--bg-main);
 }
 
 .photo {

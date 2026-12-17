@@ -28,6 +28,8 @@ export function toInstanceCard(db: MockDatabase, instance: PlantInstance): Insta
     (discovery?.firstInstanceId === instance.id ? DiscoveryType.First : DiscoveryType.Repeat)
 
   return {
+    favorite: instance.favorite,
+    nickname: instance.nickname,
     instanceId: instance.id,
     speciesId: species.id,
     chineseName: species.chineseName,

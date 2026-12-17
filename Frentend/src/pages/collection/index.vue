@@ -1,23 +1,26 @@
 <script setup lang="ts">
 import { onShow } from "@dcloudio/uni-app";
-import { ref } from "vue";
+import { allPages } from "@/services/pages";
+import { searchSpecies } from "@/services/species-service";
+import type { PlantSpecies } from "@/types/plant-species";
+import { useAuthState } from "@/composables/useAuthState";
+import { computed, ref, watch } from "vue";
 import EmptyState from "@/components/common/EmptyState.vue";
 import ErrorState from "@/components/common/ErrorState.vue";
 import LoadingState from "@/components/common/LoadingState.vue";
 import AppTabBar from "@/components/layout/AppTabBar.vue";
-import CodexProgress from "@/components/layout/CodexProgress.vue";
 import CodexTabs from "@/components/layout/CodexTabs.vue";
+import SpecimenCard from "@/components/plant/SpecimenCard.vue";
 import PlantJournalCover from "@/components/plant/PlantJournalCover.vue";
 import { useMainTabPage } from "@/composables/useMainTabPage";
 import { usePageState } from "@/composables/usePageState";
 import { MainTab } from "@/enums/main-tab";
 import {
-    getCodexProgress,
     groupInstancesBySpecies,
     listDiscoveredSpecies,
     listInstances,
 } from "@/services/collection-service";
-import type { CodexProgress as CodexProgressView, DiscoveredSpeciesView, InstanceCollectionGroup } from "@/types/views";
+import type { CodexProgress as CodexProgressView, DiscoveredSpeciesView, InstanceCard } from "@/types/views";
 import { toUserMessage } from "@/utils/business-error";
 import { enterPrivatePage, openCapture, openInstanceDetail, openSpeciesDetail } from "@/utils/navigation";
 
@@ -32,13 +35,47 @@ const CODEX_TABS: { id: CollectionTab; label: string }[] = [
 
 const tab = ref<CollectionTab>("species");
 const species = ref<DiscoveredSpeciesView[]>([]);
-const instanceGroups = ref<InstanceCollectionGroup[]>([]);
+const items = ref<InstanceCard[]>([]);
+const unknown = ref<PlantSpecies[]>([]);
+const favoritesOnly = ref(false);
+const instanceGroups = computed(() => groupInstancesBySpecies(
+    favoritesOnly.value ? items.value.filter(item => item.favorite) : items.value,
+));
+
+function leafIcon(shape: string): string {
+    const variants: [RegExp, string][] = [
+        [/扇/, "fan"], [/开裂/, "split"], [/盾/, "round"], [/心/, "heart"],
+        [/掌/, "palm"], [/羽/, "compound"], [/剑|披针/, "blade"],
+    ];
+    return "/static/leaf-" + (variants.find(([pattern]) => pattern.test(shape))?.[1] ?? "oval") + ".svg";
+}
+
+function showClue(item: PlantSpecies): void {
+    uni.showModal({
+        title: item.family + " · 探索线索",
+        content: [item.characteristics.leafShape, ...item.characteristics.notableFeatures].join("。"),
+        confirmText: "去收录",
+        cancelText: "继续翻阅",
+        success: result => { if (result.confirm) handleCapture(); },
+    });
+}
 const progress = ref<CodexProgressView>({
     unlockedCount: 0,
     catalogCount: 0,
 });
 const { isLoading, isError, isEmpty, isSuccess, errorMessage, prepareLoad, isCurrentLoad, setSuccess, setEmpty, setError } =
     usePageState();
+
+const { profile } = useAuthState();
+watch(() => profile.value?.id, () => {
+    const ticket = prepareLoad();
+    species.value = [];
+    unknown.value = [];
+    items.value = [];
+    favoritesOnly.value = false;
+    progress.value = { unlockedCount: 0, catalogCount: 0 };
+    setEmpty(ticket);
+}, { flush: "sync" });
 
 onShow((): void => {
     if (!enterPrivatePage()) {
@@ -50,33 +87,19 @@ onShow((): void => {
 async function loadTab(nextTab: CollectionTab): Promise<void> {
     const ticket = prepareLoad();
     try {
-        const nextProgress = await getCodexProgress();
-        if (nextTab === "species") {
-            const result = await listDiscoveredSpecies();
-            if (!isCurrentLoad(ticket)) {
-                return;
-            }
-            progress.value = nextProgress;
-            species.value = result.items;
-            tab.value = nextTab;
-            if (result.items.length === 0) {
-                setEmpty(ticket);
-                return;
-            }
-        } else {
-            const result = await listInstances({ pageSize: 50 });
-            if (!isCurrentLoad(ticket)) {
-                return;
-            }
-            progress.value = nextProgress;
-            instanceGroups.value = groupInstancesBySpecies(result.items);
-            tab.value = nextTab;
-            if (result.items.length === 0) {
-                setEmpty(ticket);
-                return;
-            }
-        }
-        setSuccess(ticket);
+        const [known, catalog, records] = await Promise.all([
+            allPages(listDiscoveredSpecies), allPages(searchSpecies),
+            nextTab === "instances" ? allPages(listInstances) : Promise.resolve([]),
+        ]);
+        if (!isCurrentLoad(ticket)) return;
+        const ids = new Set(known.map(item => item.speciesId));
+        progress.value = { unlockedCount: ids.size, catalogCount: catalog.length };
+        species.value = known;
+        unknown.value = catalog.filter(item => !ids.has(item.id));
+        items.value = records;
+        tab.value = nextTab;
+        if (nextTab === "instances" && !records.length) setEmpty(ticket);
+        else setSuccess(ticket);
     } catch (error) {
         setError(toUserMessage(error, "植物谱加载失败"), ticket);
     }
@@ -113,26 +136,21 @@ function handleInstanceTap(instanceId: string): void {
 <template>
     <view class="page">
         <view class="codex-fixed">
-            <view class="codex-hero">
-                <view class="hero-emblem">
-                    <text class="emblem-leaf">❧</text>
+            <view class="summary">
+                <view class="summary-head">
+                    <view>
+                        <text class="kicker">EXPLORER’S CODEX</text>
+                        <text class="heading">远征图鉴</text>
+                    </view>
+                    <text class="score">已发现 {{ progress.unlockedCount }} / {{ progress.catalogCount }} 种</text>
                 </view>
-                <view class="hero-copy">
-                    <text class="hero-kicker">EXPLORER'S CODEX</text>
-                    <text class="hero-title">远征图鉴</text>
-                    <text class="hero-desc">每一次发现，都会点亮一页自然档案</text>
-                </view>
-                <view class="hero-score fv-stack-metric">
-                    <text class="fv-stack-metric__value score-value">{{ progress.unlockedCount }}</text>
-                    <text class="fv-stack-metric__label score-label">已发现</text>
-                </view>
+                <view class="track"><view class="fill" :style="{ width: (100 * progress.unlockedCount / Math.max(1, progress.catalogCount)) + '%' }" /></view>
             </view>
             <CodexTabs :tabs="CODEX_TABS" :model-value="tab" @update:model-value="handleTab" />
-            <CodexProgress :unlocked-count="progress.unlockedCount" :catalog-count="progress.catalogCount" />
         </view>
         <scroll-view scroll-y enable-flex class="collection-scroll" :show-scrollbar="false">
             <LoadingState v-if="isLoading" />
-                <ErrorState v-else-if="isError" :message="errorMessage" @action="reloadCurrentTab" />
+            <ErrorState v-else-if="isError" :message="errorMessage" @action="reloadCurrentTab" />
             <EmptyState
                 v-else-if="isEmpty"
                 title="图鉴尚未点亮"
@@ -150,12 +168,25 @@ function handleInstanceTap(instanceId: string): void {
                         :captured-at="card.firstDiscoveredAt"
                         @tap="handleSpeciesTap" />
                 </view>
+                <view v-for="item in unknown" :key="item.id" class="cell">
+                    <SpecimenCard
+                        clue
+                        :item-id="item.id"
+                        :title="item.family"
+                        :latin-name="item.characteristics.leafShape"
+                        :image-url="leafIcon(item.characteristics.leafShape)"
+                        @tap="showClue(item)" />
+                </view>
             </view>
             <view v-else-if="isSuccess" class="grid">
+                <view class="filter" @tap="favoritesOnly = !favoritesOnly">
+                    {{ favoritesOnly ? '★ 只看喜欢 · 显示全部' : '☆ 只看喜欢' }}
+                </view>
+                <text v-if="!instanceGroups.length" class="filter">打开个体档案，点亮星标就能在这里找到它。</text>
                 <view v-for="group in instanceGroups" :key="group.speciesId" class="cell">
                     <PlantJournalCover
                         :item-id="group.latestInstance.instanceId"
-                        :title="group.chineseName"
+                        :title="group.latestInstance.nickname || group.chineseName"
                         :latin-name="group.scientificName"
                         :image-url="group.latestInstance.coverImageUrl"
                         :family="group.family"
@@ -171,147 +202,24 @@ function handleInstanceTap(instanceId: string): void {
     </view>
 </template>
 
-<style lang="scss" scoped>
-.page {
-    height: 100vh;
-    padding: 16rpx 32rpx 0;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    box-sizing: border-box;
-    background-color: #0f1914;
-    background-image:
-        radial-gradient(circle at 85% 6%, rgba(212, 163, 89, 0.12), transparent 24%),
-        radial-gradient(rgba(212, 163, 89, 0.05) 1px, transparent 0);
-    background-size:
-        100% 100%,
-        24rpx 24rpx;
+<style scoped>
+.page { height: 100vh; display: flex; flex-direction: column; overflow: hidden; background: radial-gradient(#d4a3590e 1px, transparent 0) 0 0 / 24rpx 24rpx, #0e1914; }
+.codex-fixed { padding: 32rpx 32rpx 0; }
+.summary {
+    padding: 22rpx 30rpx 24rpx;
+    border: 1px solid #8c7546;
+    border-radius: 22rpx 6rpx;
+    background: radial-gradient(ellipse at top left, #2a4130, #12241b 85%);
+    box-shadow: inset 0 0 0 6rpx #15271d, inset 0 0 0 7rpx #766642;
 }
-
-.codex-fixed {
-    flex-shrink: 0;
-}
-
-.codex-hero {
-    position: relative;
-    margin: 4rpx 4rpx 18rpx;
-    padding: 22rpx 20rpx;
-    display: flex;
-    align-items: center;
-    overflow: hidden;
-    background: linear-gradient(118deg, #263b2e, #14261d 70%);
-    border: 2rpx solid rgba(212, 163, 89, 0.44);
-    border-radius: 28rpx 10rpx 28rpx 10rpx;
-    box-shadow: 0 10rpx 24rpx rgba(0, 0, 0, 0.3);
-}
-
-.codex-hero::before {
-    content: "";
-    position: absolute;
-    left: 110rpx;
-    right: 72rpx;
-    bottom: 14rpx;
-    height: 1rpx;
-    background: linear-gradient(90deg, rgba(212, 163, 89, 0.34), transparent);
-}
-
-.hero-emblem {
-    width: 88rpx;
-    height: 88rpx;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 50% 50% 46% 54%;
-    color: #203126;
-    background: radial-gradient(circle at 35% 30%, #f0d596, #b68238 70%);
-    border: 4rpx double #edd395;
-    box-shadow: 0 5rpx 12rpx rgba(0, 0, 0, 0.3);
-    transform: rotate(-8deg);
-}
-
-.emblem-leaf {
-    font-size: 50rpx;
-    transform: rotate(24deg);
-}
-
-.hero-copy {
-    flex: 1;
-    min-width: 0;
-    margin-left: 18rpx;
-}
-
-.hero-kicker,
-.hero-title,
-.hero-desc {
-    display: block;
-}
-
-.hero-kicker {
-    color: #b99a5a;
-    font-size: 15rpx;
-    letter-spacing: 3rpx;
-}
-
-.hero-title {
-    margin-top: 3rpx;
-    color: #f0e8d6;
-    font-size: 34rpx;
-    font-weight: 700;
-    letter-spacing: 4rpx;
-}
-
-.hero-desc {
-    margin-top: 3rpx;
-    color: #82988b;
-    font-size: 17rpx;
-}
-
-.hero-score {
-    flex-shrink: 0;
-    margin-left: 12rpx;
-    transform: rotate(3deg);
-}
-
-.score-value {
-    color: #e4bd68;
-    font-size: 46rpx;
-    line-height: 46rpx;
-    height: 46rpx;
-}
-
-.score-label {
-    color: #8ba895;
-    font-size: 16rpx;
-    line-height: 16rpx;
-    height: 16rpx;
-}
-
-.collection-scroll {
-    flex: 1;
-    min-height: 0;
-    height: 100%;
-    box-sizing: border-box;
-}
-
-.grid {
-    display: flex;
-    flex-wrap: wrap;
-    margin: 16rpx -10rpx 0;
-    padding-bottom: 32rpx;
-}
-
-/* #ifdef H5 */
-.grid {
-    padding-bottom: 260rpx;
-}
-/* #endif */
-
-.cell {
-    width: 50%;
-    padding: 10rpx;
-    flex-shrink: 0;
-    box-sizing: border-box;
-    overflow: visible;
-}
+.kicker { display: block; color: #ba9c61; font: 19rpx/1.5 Georgia,serif; letter-spacing: 3rpx; }
+.summary-head { display: flex; align-items: center; justify-content: space-between; }
+.heading { color: #fff4da; font-size: 38rpx; font-weight: bold; }
+.score { font-size: 26rpx; color: #efd398; }
+.track { background: #395546; border-radius: 8rpx; margin: 16rpx 0 0; height: 9rpx; overflow: hidden; }
+.fill { background: linear-gradient(90deg,#896231,#ffe2a3); height: 100%; }
+.collection-scroll { flex: 1; height: 0; min-height: 0; }
+.grid { display: flex; flex-wrap: wrap; padding: 12rpx 22rpx calc(220rpx + env(safe-area-inset-bottom)); }
+.filter { width: 100%; color: #cedccc; padding: 22rpx 12rpx; font-size: 27rpx; }
+.cell { width: 50%; padding: 10rpx; box-sizing: border-box; }
 </style>

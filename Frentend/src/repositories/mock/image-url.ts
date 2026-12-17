@@ -7,5 +7,8 @@ export function resolveMockImageUrl(db: MockDatabase, imageKey: string): string 
   if (uploaded) {
     return uploaded.localPath
   }
-  return DEFAULT_PLANT_IMAGE_URL
+  if (imageKey === 'species-cover:spc_epipremnum_aureum') return DEFAULT_PLANT_IMAGE_URL
+  const species = db.species.find(item => item.representativeImageKey === imageKey)
+  const latest = species && db.instances.slice().reverse().find(item => item.speciesId === species.id && item.coverImageKey !== imageKey)
+  return db.images.find(item => item.imageKey === latest?.coverImageKey)?.localPath ?? ''
 }

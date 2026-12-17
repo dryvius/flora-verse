@@ -4,6 +4,8 @@ import type { DiscoveryType } from '@/enums/discovery-type'
 import type { PlantCharacteristics } from '@/types/plant-species'
 
 export interface InstanceCard {
+  favorite?: boolean
+  nickname?: string | null
   instanceId: string
   speciesId: string
   chineseName: string
@@ -90,6 +92,8 @@ export interface SpeciesDetailView {
 }
 
 export interface InstanceDetailView {
+  favorite: boolean
+  featured: boolean
   instanceId: string
   speciesId: string
   chineseName: string

@@ -20,6 +20,10 @@ export function openCapturePreview(): void {
   uni.navigateTo({ url: '/pages/capture/preview' })
 }
 
+export function showRecognizing(): void {
+  if (enterPrivatePage()) uni.navigateTo({ url: '/pages/capture/recognizing' })
+}
+
 export function openRecognizing(): void {
   if (!enterPrivatePage()) {
     return
@@ -56,6 +60,13 @@ export function openCapture(): void {
 }
 
 export function switchToCapture(): void {
+  if (!enterPrivatePage()) return
+  const pages = readPageStack()
+  const index = pages.map(page => normalizeRoute(page.route)).lastIndexOf('pages/capture/index')
+  if (index >= 0 && index < pages.length - 1) {
+    uni.navigateBack({ delta: pages.length - index - 1 })
+    return
+  }
   openCapture()
 }
 

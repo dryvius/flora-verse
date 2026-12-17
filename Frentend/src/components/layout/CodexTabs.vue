@@ -51,13 +51,13 @@ function handleTap(id: string): void {
 }
 
 .label {
-  font-size: 28rpx;
-  color: #8ba895;
+  font-size: 31rpx;
+  color: #c0d3c6;
   letter-spacing: 2rpx;
 }
 
 .active .label {
-  color: #d4a359;
+  color: #f4ce84;
   font-weight: 700;
 }
 

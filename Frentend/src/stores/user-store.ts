@@ -7,6 +7,9 @@ import { BusinessError } from '@/utils/business-error'
 import { isSessionInvalidError } from '@/utils/session-error'
 import { clearAccessToken, getAccessToken, setAccessToken } from '@/utils/token-storage'
 
+import { setCollectionOwner } from '@/repositories/mock/store'
+import { useCaptureSessionStore } from '@/stores/capture-session-store'
+
 const LOGOUT_FAILED = 'LOGOUT_FAILED'
 const LOGOUT_FAILED_MESSAGE = '退出登录未能完成，请稍后再试'
 
@@ -74,16 +77,20 @@ export const useUserStore = defineStore('user', (): UserStore => {
   }
 
   function invalidateAuthGeneration(): void {
+    setCollectionOwner(null)
+    useCaptureSessionStore().reset()
     authGeneration += 1
   }
 
   async function executeBootstrap(generation: number): Promise<void> {
     authStatus.value = AuthStatus.Bootstrapping
     try {
+      if (!getAccessToken()) setCollectionOwner(null)
       const nextProfile = await getCurrentUser()
       if (!isCurrentGeneration(generation)) {
         return
       }
+      setCollectionOwner(getAccessToken() ? nextProfile : null)
       profile.value = nextProfile
       bootstrapped.value = true
       authStatus.value = getAccessToken() ? AuthStatus.Authenticated : AuthStatus.Guest
@@ -104,6 +111,8 @@ export const useUserStore = defineStore('user', (): UserStore => {
 
   async function recoverGuestSession(generation: number): Promise<void> {
     clearAccessToken()
+    setCollectionOwner(null)
+    useCaptureSessionStore().reset()
     authStatus.value = AuthStatus.Guest
     profile.value = null
     const mockProfile = await getCurrentUser()

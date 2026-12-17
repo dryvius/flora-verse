@@ -8,6 +8,7 @@ import { LoggingInterceptor } from './common/logger/logging.interceptor.js';
 import { RequestIdMiddleware } from './common/middleware/request-id.middleware.js';
 import { PrismaModule } from './infrastructure/database/prisma.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { CapturesModule } from './modules/captures/captures.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { UsersModule } from './modules/users/users.module.js';
 
@@ -20,6 +21,7 @@ import { UsersModule } from './modules/users/users.module.js';
     }),
     PrismaModule,
     HealthModule,
+    CapturesModule,
     UsersModule,
     AuthModule,
   ],

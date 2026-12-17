@@ -73,7 +73,7 @@ function handleOpenCodex(): void {
 }
 
 .link {
-  font-size: 20rpx;
+  font-size: 24rpx;
   color: #8ba895;
   letter-spacing: 1rpx;
 }
@@ -129,7 +129,7 @@ function handleOpenCodex(): void {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 16rpx;
+  font-size: 24rpx;
   color: #f4efe6;
   background: radial-gradient(circle, #c24a32 58%, #9e3621 100%);
   transform: rotate(-12deg);
@@ -145,7 +145,7 @@ function handleOpenCodex(): void {
 }
 
 .chip-latin {
-  font-size: 16rpx;
+  font-size: 24rpx;
   color: #7f9186;
   font-style: italic;
   font-family: Georgia, 'Times New Roman', serif;

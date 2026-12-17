@@ -27,13 +27,16 @@ import { getUserStats } from "@/services/user-service";
 import { useUserStore } from "@/stores/user-store";
 import type { UserCollectionStats } from "@/types/user";
 import { toUserMessage } from "@/utils/business-error";
-import { openLogin, openSettings } from "@/utils/navigation";
+import { listInstances } from "@/services/collection-service";
+import type { InstanceCard } from "@/types/views";
+import { openCapture, openInstanceDetail, openLogin, openSettings, switchToCollection, switchToRank } from "@/utils/navigation";
 
 useMainTabPage(MainTab.Me);
 
 const { authStatus, bootstrapped, profile } = useAuthState();
 const retrying = ref(false);
 const retryMessage = ref("");
+const latest = ref<InstanceCard>();
 const stats = ref<UserCollectionStats | null>(null);
 const { isLoading, isError, errorMessage, prepareLoad, isCurrentLoad, setSuccess, setError } = usePageState();
 
@@ -88,6 +91,7 @@ watch(authStatus, (): void => {
 function syncStats(): void {
     statsEpoch += 1;
     if (!shouldLoadMeStats(authStatus.value)) {
+        latest.value = undefined;
         stats.value = null;
         return;
     }
@@ -97,10 +101,11 @@ function syncStats(): void {
 async function loadStats(epoch: number = statsEpoch): Promise<void> {
     const ticket = prepareLoad();
     try {
-        const nextStats = await getUserStats();
+        const [nextStats, recent] = await Promise.all([getUserStats(), listInstances({ pageSize: 1 })]);
         if (!isCurrentLoad(ticket) || epoch !== statsEpoch || !shouldLoadMeStats(authStatus.value)) {
             return;
         }
+        latest.value = recent.items[0];
         stats.value = nextStats;
         setSuccess(ticket);
     } catch (error) {
@@ -135,7 +140,7 @@ async function handleRetry(): Promise<void> {
             <LoadingState v-if="isIdentityLoading" :text="identityLoadingText" />
 
             <view v-else-if="isUnavailable" class="explorer">
-                <text class="explorer-ribbon">FIELD EXPLORER</text>
+                <text class="explorer-ribbon">探索者档案 · FIELD EXPLORER</text>
                 <view class="identity">
                     <view class="avatar-wrap">
                         <view class="avatar">?</view>
@@ -152,11 +157,10 @@ async function handleRetry(): Promise<void> {
             </view>
 
             <view v-else class="explorer">
-                <text class="explorer-ribbon">FIELD EXPLORER</text>
+                <text class="explorer-ribbon">探索者档案 · FIELD EXPLORER</text>
                 <view class="identity">
                     <view class="avatar-wrap">
                         <view class="avatar">{{ avatarText }}</view>
-                        <text v-if="showRank" class="level">LV.{{ speciesCount }}</text>
                     </view>
                     <view class="who">
                         <text class="hello">{{ identityName }}</text>
@@ -193,23 +197,27 @@ async function handleRetry(): Promise<void> {
 
             <LoadingState v-if="isStatsLoading" :text="statsLoadingText" />
             <ErrorState v-else-if="showAuthenticated && isError" :message="errorMessage" @action="syncStats" />
-            <view v-else-if="showAuthenticated && stats" class="panel">
-                <view class="panel-row">
-                    <text class="panel-label">成功收录</text>
-                    <view class="fv-metric">
-                        <text class="fv-metric__value panel-metric">{{ stats.successfulCaptureCount }}</text>
-                        <text class="fv-metric__unit">次</text>
+            <template v-else-if="showAuthenticated && stats">
+                <text class="section">◆　探索手札</text>
+                <view v-if="latest" class="journal" @tap="openInstanceDetail(latest.instanceId)">
+                    <image class="photo" :src="latest.coverImageUrl" mode="aspectFill" />
+                    <view class="who">
+                        <text class="small">最近收录 · {{ latest.capturedAt.slice(0, 10) }}</text>
+                        <text class="entry">{{ latest.nickname || latest.chineseName }}</text>
                     </view>
+                    <text class="arrow">›</text>
                 </view>
-                <view class="panel-row">
-                    <text class="panel-label">综合战斗力</text>
-                    <view class="fv-metric">
-                        <text class="fv-metric__value panel-metric">{{ stats.totalCombatPower }}</text>
-                        <text class="fv-metric__unit">战力</text>
+                <view v-else class="journal" @tap="openCapture">
+                    <image class="photo" src="/static/leaf-compound.svg" mode="aspectFit" />
+                    <view class="who">
+                        <text class="entry">写下第一篇记录</text>
+                        <text class="small">拍一株植物，给它取个名字</text>
                     </view>
+                    <text class="arrow">›</text>
                 </view>
-            </view>
-
+                <view class="cell" @tap="switchToCollection"><text>我的植物图鉴</text><text class="arrow">›</text></view>
+                <view class="cell" @tap="switchToRank"><text>好友排行</text><text class="arrow">›</text></view>
+            </template>
             <view v-if="!isIdentityLoading" class="cell" @tap="openSettings">
                 <text>设置与隐私</text>
                 <text class="arrow">›</text>
@@ -225,7 +233,7 @@ async function handleRetry(): Promise<void> {
 <style lang="scss" scoped>
 .page {
     min-height: 100vh;
-    padding: 24rpx 32rpx 180rpx;
+    padding: 28rpx 32rpx calc(220rpx + env(safe-area-inset-bottom));
     background-color: #0f1914;
     background-image: radial-gradient(rgba(212, 163, 89, 0.05) 1px, transparent 0);
     background-size: 24rpx 24rpx;
@@ -241,7 +249,7 @@ async function handleRetry(): Promise<void> {
     display: flex;
     flex-direction: column;
     gap: 24rpx;
-    padding: 34rpx 22rpx 22rpx;
+    padding: 60rpx 30rpx 32rpx;
     overflow: hidden;
     background:
         radial-gradient(circle at 8% 65%, rgba(212, 163, 89, 0.18), transparent 30%),
@@ -267,10 +275,10 @@ async function handleRetry(): Promise<void> {
 
 .explorer-ribbon {
     position: absolute;
-    top: 8rpx;
-    left: 128rpx;
+    top: 20rpx;
+    left: 30rpx;
     color: rgba(212, 163, 89, 0.72);
-    font-size: 13rpx;
+    font-size: 20rpx;
     letter-spacing: 4rpx;
 }
 
@@ -294,8 +302,8 @@ async function handleRetry(): Promise<void> {
 }
 
 .avatar {
-    width: 88rpx;
-    height: 88rpx;
+    width: 108rpx;
+    height: 108rpx;
     border-radius: 50%;
     background: radial-gradient(circle at 30% 30%, #f4efe6, #d4a359);
     color: #2b2823;
@@ -305,34 +313,17 @@ async function handleRetry(): Promise<void> {
     justify-content: center;
     font-size: 36rpx;
     font-weight: 800;
-    box-shadow: inset 0 1rpx 0 rgba(255, 255, 255, 0.28);
+    box-shadow: 0 0 0 7rpx #14231a, 0 0 0 9rpx #a1874f, 0 6rpx 16rpx #08110c;
 }
 
 .avatar-wrap {
     position: relative;
-    width: 94rpx;
+    width: 120rpx;
     margin-right: 20rpx;
     flex-shrink: 0;
 }
 
-.level {
-    position: absolute;
-    left: 4rpx;
-    right: 4rpx;
-    bottom: -9rpx;
-    padding: 2rpx 0;
-    color: #f2d58d;
-    text-align: center;
-    font-size: 14rpx;
-    line-height: 18rpx;
-    font-weight: 700;
-    border: 1rpx solid #9b7034;
-    background: #172a20;
-    border-radius: 8rpx;
-    font-variant-numeric: tabular-nums;
-}
-
-.who {
+ .who {
     min-width: 0;
     flex: 1;
 }
@@ -350,12 +341,12 @@ async function handleRetry(): Promise<void> {
 .role {
     display: block;
     margin-top: 4rpx;
-    color: #8eb09a;
-    font-size: 20rpx;
+    color: #a4c8af;
+    font-size: 26rpx;
 }
 
 .rank-track {
-    width: 220rpx;
+    width: 86%;
     height: 7rpx;
     margin-top: 9rpx;
     overflow: hidden;
@@ -374,8 +365,8 @@ async function handleRetry(): Promise<void> {
 .rank-hint {
     display: block;
     margin-top: 5rpx;
-    color: #667c70;
-    font-size: 14rpx;
+    color: #b0c4af;
+    font-size: 24rpx;
 }
 
 .meters {
@@ -384,7 +375,8 @@ async function handleRetry(): Promise<void> {
     display: flex;
     align-items: center;
     justify-content: space-around;
-    padding-top: 8rpx;
+    padding-top: 24rpx;
+    border-top: 1px solid #80663566;
 }
 
 .meter {
@@ -397,38 +389,7 @@ async function handleRetry(): Promise<void> {
     background: rgba(212, 163, 89, 0.28);
 }
 
-.panel {
-    margin-top: 24rpx;
-    padding: 8rpx 0;
-    border-radius: 16rpx;
-    border: 1rpx solid rgba(212, 163, 89, 0.22);
-    background: rgba(14, 34, 26, 0.94);
-}
-
-.panel-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 24rpx 28rpx;
-}
-
-.panel-row + .panel-row {
-    border-top: 1rpx solid rgba(212, 163, 89, 0.14);
-}
-
-.panel-label {
-    font-size: 26rpx;
-    line-height: 40rpx;
-    color: #9aa89f;
-}
-
-.panel-metric {
-    font-size: 34rpx;
-    line-height: 34rpx;
-    height: 34rpx;
-}
-
-.cell {
+ .cell {
     margin-top: 24rpx;
     background: rgba(14, 34, 26, 0.94);
     border: 1rpx solid rgba(232, 197, 106, 0.25);
@@ -443,4 +404,15 @@ async function handleRetry(): Promise<void> {
 .arrow {
     color: #e8c56a;
 }
+.meter .fv-stack-metric__label { font-size: 24rpx; height: 32rpx; line-height: 32rpx; }
+.section { margin: 38rpx 0 18rpx; color: #e5c589; font-size: 30rpx; letter-spacing: 3rpx; }
+.journal {
+    display: flex; align-items: center; gap: 26rpx; padding: 24rpx;
+    border: 1px solid #8b7445; border-radius: 18rpx 6rpx;
+    background: linear-gradient(105deg,#2a3525,#112019);
+    box-shadow: inset 0 0 0 6rpx #142219, inset 0 0 0 7rpx #77623d;
+}
+.photo { width: 114rpx; height: 128rpx; border: 7rpx solid #e4d4ae; background: #e4d4ae; transform: rotate(-3deg); box-shadow: 0 4rpx 10rpx #07100b; }
+.entry { display: block; color: #f3e7c9; font-size: 32rpx; line-height: 1.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.small { display: block; color: #b3c6af; font-size: 24rpx; }
 </style>

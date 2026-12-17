@@ -26,7 +26,7 @@ function handleTap(): void {
     <view class="avatar">{{ avatarText }}</view>
     <view class="meta">
       <text class="name">{{ displayName }}</text>
-      <text v-if="showCodex" class="codex">标本 {{ discoveredSpeciesCount }} / {{ catalogSpeciesTotal }}</text>
+      <text v-if="showCodex" class="codex">已发现 {{ discoveredSpeciesCount }} / {{ catalogSpeciesTotal }} 种</text>
     </view>
     <text class="chevron">›</text>
   </view>
@@ -41,13 +41,13 @@ function handleTap(): void {
 }
 
 .avatar {
-  width: 56rpx;
-  height: 56rpx;
+  width: 88rpx;
+  height: 88rpx;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24rpx;
+  font-size: 36rpx;
   font-weight: 700;
   color: #2b2823;
   background: radial-gradient(circle at 30% 30%, #f4efe6, #d4a359);
@@ -65,8 +65,8 @@ function handleTap(): void {
 }
 
 .name {
-  font-size: 28rpx;
-  line-height: 34rpx;
+  font-size: 36rpx;
+  line-height: 46rpx;
   color: #ece9df;
   font-family: 'Songti SC', 'STSong', 'Noto Serif SC', Georgia, 'Times New Roman', serif;
   overflow: hidden;
@@ -75,8 +75,8 @@ function handleTap(): void {
 }
 
 .codex {
-  font-size: 20rpx;
-  line-height: 24rpx;
+  font-size: 25rpx;
+  line-height: 34rpx;
   letter-spacing: 2rpx;
   color: #8ba895;
   font-variant-numeric: tabular-nums;
