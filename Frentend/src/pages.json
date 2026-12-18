@@ -4,21 +4,35 @@
       "path": "pages/home/index",
       "style": {
         "navigationBarTitleText": "FloraVerse",
-        "disableScroll": true,
-        "backgroundColorContent": "#0F1914"
+        "backgroundColorContent": "#faf4e5",
+        "navigationBarBackgroundColor": "#264c3e"
+      }
+    },
+    {
+      "path": "pages/prototype/cloud",
+      "style": {
+        "navigationBarTitleText": "云端收藏",
+        "navigationBarBackgroundColor": "#29452E"
+      }
+    },
+    {
+      "path": "pages/prototype/index",
+      "style": {
+        "navigationBarTitleText": "FloraVerse · 试玩",
+        "navigationBarBackgroundColor": "#29452E"
       }
     },
     {
       "path": "pages/collection/index",
       "style": {
-        "navigationBarTitleText": "植物图鉴",
+        "navigationBarTitleText": "旧版模拟图鉴",
         "backgroundColorContent": "#0F1914"
       }
     },
     {
       "path": "pages/rank/index",
       "style": {
-        "navigationBarTitleText": "好友排行",
+        "navigationBarTitleText": "好友",
         "backgroundColorContent": "#0F1914"
       }
     },
@@ -77,7 +91,11 @@
       "path": "pages/collection/species-detail",
       "style": {
         "navigationBarTitleText": "物种档案",
-        "backgroundColorContent": "#0F1914"
+        "navigationStyle": "custom",
+        "navigationBarTextStyle": "white",
+        "navigationBarBackgroundColor": "#192D28",
+        "backgroundColor": "#192D28",
+        "backgroundColorContent": "#192D28"
       }
     },
     {
@@ -118,38 +136,5 @@
     "backgroundColorTop": "#0F1914",
     "backgroundColorBottom": "#0F1914",
     "backgroundTextStyle": "light"
-  },
-  "tabBar": {
-    "custom": true,
-    "color": "#8BA895",
-    "selectedColor": "#D4A359",
-    "backgroundColor": "#0F1914",
-    "borderStyle": "black",
-    "list": [
-      {
-        "pagePath": "pages/home/index",
-        "text": "营地",
-        "iconPath": "static/tabbar/home.png",
-        "selectedIconPath": "static/tabbar/home-active.png"
-      },
-      {
-        "pagePath": "pages/collection/index",
-        "text": "图鉴",
-        "iconPath": "static/tabbar/collection.png",
-        "selectedIconPath": "static/tabbar/collection-active.png"
-      },
-      {
-        "pagePath": "pages/rank/index",
-        "text": "排行",
-        "iconPath": "static/tabbar/rank.png",
-        "selectedIconPath": "static/tabbar/rank-active.png"
-      },
-      {
-        "pagePath": "pages/me/index",
-        "text": "我的",
-        "iconPath": "static/tabbar/me.png",
-        "selectedIconPath": "static/tabbar/me-active.png"
-      }
-    ]
   }
 }

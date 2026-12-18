@@ -42,9 +42,10 @@ function handleLogout(): void {
     <view class="page">
         <text class="kicker">PRIVACY</text>
         <text class="title">设置与隐私</text>
-        <text class="body">账号登录使用在线服务。植物辨识为本机模拟，不上传照片，也不采集精确位置。</text>
-        <text class="body">收藏和照片按账号保存在本机，暂不跨设备同步。清理应用数据前请保留原图。</text>
-        <text class="body">模拟候选仅供体验，请根据实际特征确认物种。</text>
+        <text class="body">确认收录或暂存草稿会将原照上传到服务器。好友无法查看原照，只能看到你选择展示或用于合作、切磋的伙伴物种和形态。撤销展示不会清除已有的合作记录和战报。</text>
+        <text class="body">登录同一账号可同步手札、伙伴和原照。旧版模拟档案与本机试玩手札独立保存，不会自动迁移。</text>
+        <text class="body">当前按特征手选物种，不请求定位。原图可能含有拍摄地点等元数据。</text>
+        <text class="body">日光采集照只在本机判断亮度，入包时提交亮度值。营地天气为场景模拟。</text>
         <view v-if="showLogout" class="logout" :class="{ 'logout--busy': loggingOut }" @tap="handleLogout">
             <text>{{ logoutAction }}</text>
             <text class="arrow">›</text>
