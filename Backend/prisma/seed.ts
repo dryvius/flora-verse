@@ -51,11 +51,57 @@ const FAMILY_IDS: Readonly<Record<string, string>> = {
   樟科: 'fam_zhang',
   千屈菜科: 'fam_qianqucai',
   莲科: 'fam_lian',
+  仙人掌科: 'fam_xianrenzhang',
   菊科: 'fam_ju',
   景天科: 'fam_jingtian',
 };
 
 const SPECIES: readonly SpeciesSeed[] = [
+  {
+    id: 'spc_opuntia_dillenii',
+    scientificName: 'Opuntia dillenii',
+    chineseName: '仙人掌',
+    commonNames: [],
+    family: '仙人掌科',
+    genus: '仙人掌属',
+    description: '肉质茎节扁平，呈掌状。',
+    characteristics: {
+      leafShape: '叶退化',
+      typicalHeight: '灌木状',
+      notableFeatures: ['掌状茎节上分布刺座'],
+    },
+    baseCombatPower: 100,
+  },
+  {
+    id: 'spc_taraxacum_mongolicum',
+    scientificName: 'Taraxacum mongolicum',
+    chineseName: '蒲公英',
+    commonNames: [],
+    family: '菊科',
+    genus: '蒲公英属',
+    description: '叶片从基部展开，果实带白色冠毛。',
+    characteristics: {
+      leafShape: '倒披针形',
+      typicalHeight: '低矮草本',
+      notableFeatures: ['黄色头状花序', '白色冠毛'],
+    },
+    baseCombatPower: 100,
+  },
+  {
+    id: 'spc_rosa_rugosa',
+    scientificName: 'Rosa rugosa',
+    chineseName: '玫瑰',
+    commonNames: [],
+    family: '蔷薇科',
+    genus: '蔷薇属',
+    description: '枝有刺，叶面常有明显褶皱。',
+    characteristics: {
+      leafShape: '羽状复叶',
+      typicalHeight: '灌木状',
+      notableFeatures: ['小叶边缘有锯齿', '叶面皱褶'],
+    },
+    baseCombatPower: 100,
+  },
   {
     id: 'spc_epipremnum_aureum',
     scientificName: 'Epipremnum aureum',

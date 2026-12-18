@@ -73,8 +73,97 @@ model User {
   authIdentities AuthIdentity[]
   captures       PlantCapture[]
   instances      PlantInstance[]
+  adventure      Adventure?
+  invite         FriendInvite?
+  sentLinks      FriendLink[]    @relation("LinkHost")
+  joinedLinks    FriendLink[]    @relation("LinkGuest")
+  keepsakes      Keepsake[]
 
   @@map("users")
+}
+
+model FriendInvite {
+  userId    String   @id
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  code      String   @unique @db.VarChar(32)
+  expiresAt DateTime
+
+  @@map("friend_invites")
+}
+
+model FriendLink {
+  id        String          @id @default(cuid())
+  pair      String          @unique @db.VarChar(191)
+  hostId    String
+  guestId   String
+  host      User            @relation("LinkHost", fields: [hostId], references: [id], onDelete: Cascade)
+  guest     User            @relation("LinkGuest", fields: [guestId], references: [id], onDelete: Cascade)
+  status    String          @db.VarChar(16)
+  expiresAt DateTime
+  revision  Int             @default(0)
+  settings  Json
+  sessions  SocialSession[]
+
+  @@index([hostId])
+  @@index([guestId])
+  @@map("friend_links")
+}
+
+model SocialSession {
+  id        String     @id @default(cuid())
+  linkId    String
+  link      FriendLink @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  kind      String     @db.VarChar(16)
+  status    String     @db.VarChar(16)
+  starter   Int
+  payload   Json
+  createdAt DateTime   @default(now())
+  expiresAt DateTime
+
+  @@index([linkId, createdAt])
+  @@map("social_sessions")
+}
+
+model Keepsake {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sessionId String
+  kind      String   @db.VarChar(16)
+  createdAt DateTime @default(now())
+
+  @@id([userId, sessionId])
+  @@map("keepsakes")
+}
+
+model SocialReport {
+  id        String   @id @default(cuid())
+  reporter  String
+  subject   String
+  createdAt DateTime @default(now())
+
+  @@unique([reporter, subject])
+  @@map("social_reports")
+}
+
+model Adventure {
+  userId        String   @id
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  revision      Int      @default(0)
+  lastAction    String   @db.VarChar(64)
+  sunlight      Int      @default(0)
+  /// 成功采光的累计次数。消耗日光不减少，跨日不重置。
+  sunlightTotal Int      @default(0)
+  day           String   @db.VarChar(10)
+  collected     Int      @default(0)
+  observed      Boolean  @default(false)
+  angle         Int      @default(0)
+  /// 翡翠森林叶影进度。按阔叶、针叶、裂叶从 0 进到 3，3 为永久林冠邮戳。
+  forestStep    Int      @default(0)
+  cleared       Boolean  @default(false)
+  battle        Json?
+  updatedAt     DateTime @updatedAt
+
+  @@map("adventures")
 }
 
 /// 登录身份。provider + providerSubject 唯一。微信的主体是 openid，密码登录的主体是规范化用户名。
@@ -159,6 +248,7 @@ model PlantSpecies {
 
 /// 图片元数据。二进制只存在对象存储或本地文件中。
 model Asset {
+  draft           Boolean         @default(false)
   id              String          @id @default(cuid())
   kind            AssetKind
   ownerUserId     String?
@@ -211,34 +301,39 @@ model PlantCapture {
 
 /// 用户拥有的独立植物个体。同一物种可以有多条记录。
 model PlantInstance {
-  id               String         @id @default(cuid())
-  ownerUserId      String
-  speciesId        String
-  captureId        String         @unique
-  nickname         String?        @db.VarChar(64)
-  level            Int            @default(1)
-  experience       Int            @default(0)
+  campSlot           Int?
+  growthBonusSeconds Int            @default(0)
+  /// 晨曦形态。只由 equipDawn / equipBase 改写，不改变成长余额。
+  dawnEquipped       Boolean        @default(false)
+  id                 String         @id @default(cuid())
+  ownerUserId        String
+  speciesId          String
+  captureId          String         @unique
+  nickname           String?        @db.VarChar(64)
+  level              Int            @default(1)
+  experience         Int            @default(0)
   /// 个体品质。与物种战力无关，公式未接入前不得用它改写 baseCombatPower。
-  quality          PlantRarity?
+  quality            PlantRarity?
   /// 初始属性生成过程的追溯值。不代替 attributes 快照。
-  attributeSeed    String?        @db.VarChar(64)
+  attributeSeed      String?        @db.VarChar(64)
   /// 当前属性快照。结构为 { version, attributes }。属性名未确认前 attributes 必须是空对象。
-  attributes       Json?
+  attributes         Json?
   /// 与快照 version 一致的可查询版本。没有快照时为空。
-  attributeVersion String?        @db.VarChar(32)
+  attributeVersion   String?        @db.VarChar(32)
   /// 预留给不含环境加成的个体战力快照。公式确定前必须保持空。
-  combatPower      Int?
-  coverAssetId     String?
-  status           InstanceStatus @default(ACTIVE)
-  capturedAt       DateTime
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
+  combatPower        Int?
+  coverAssetId       String?
+  status             InstanceStatus @default(ACTIVE)
+  capturedAt         DateTime
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
 
   owner      User         @relation(fields: [ownerUserId], references: [id], onDelete: Restrict)
   species    PlantSpecies @relation(fields: [speciesId], references: [id], onDelete: Restrict)
   capture    PlantCapture @relation(fields: [captureId], references: [id], onDelete: Restrict)
   coverAsset Asset?       @relation("InstanceCover", fields: [coverAssetId], references: [id], onDelete: SetNull)
 
+  @@unique([ownerUserId, campSlot])
   @@index([ownerUserId, speciesId])
   @@index([ownerUserId, status, capturedAt])
   @@map("plant_instances")
