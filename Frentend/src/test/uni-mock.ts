@@ -14,13 +14,27 @@ interface UniRequestOptions {
   fail?: (error: { errMsg: string }) => void
 }
 
+interface UniUploadOptions {
+  url: string
+  filePath?: string
+  name?: string
+  header?: Record<string, string>
+  success?: (result: { statusCode?: number; data: string }) => void
+  fail?: (error: { errMsg: string }) => void
+}
+
 type RequestHandler = (options: UniRequestOptions) => void
+type UploadHandler = (options: UniUploadOptions) => void
 
 const memory = new Map<string, unknown>()
 const captured: CapturedRequest[] = []
 
 let handler: RequestHandler = (options): void => {
   options.fail?.({ errMsg: 'request:fail' })
+}
+
+let uploadHandler: UploadHandler = (options): void => {
+  options.fail?.({ errMsg: 'uploadFile:fail' })
 }
 
 function installUniMock(): void {
@@ -47,6 +61,17 @@ function installUniMock(): void {
       queueMicrotask((): void => {
         handler(options)
       })
+    },
+    uploadFile(options: UniUploadOptions): void {
+      captured.push({
+        url: options.url,
+        method: 'UPLOAD',
+        data: options.filePath ?? '',
+        header: { ...(options.header ?? {}) }
+      })
+      queueMicrotask((): void => {
+        uploadHandler(options)
+      })
     }
   }
   ;(globalThis as unknown as { uni: typeof api }).uni = api
@@ -58,7 +83,14 @@ export function resetUniMock(): void {
   handler = (options): void => {
     options.fail?.({ errMsg: 'request:fail' })
   }
+  uploadHandler = (options): void => {
+    options.fail?.({ errMsg: 'uploadFile:fail' })
+  }
   installUniMock()
+}
+
+export function setUploadHandler(next: UploadHandler): void {
+  uploadHandler = next
 }
 
 export function setRequestHandler(next: RequestHandler): void {
