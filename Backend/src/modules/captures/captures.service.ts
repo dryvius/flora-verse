@@ -47,6 +47,7 @@ export class CapturesService {
       ) {
         throw new NotFoundException('物种不可用');
       }
+      let firstPartner = false;
       if (!existing) {
         const asset = await tx.asset.findFirst({
           where: {
@@ -57,6 +58,30 @@ export class CapturesService {
           select: { id: true },
         });
         if (!asset) throw new NotFoundException('收录照片不可用');
+        firstPartner = !(await tx.plantInstance.findFirst({
+          where: { ownerUserId: userId },
+          select: { id: true },
+        }));
+        // Lock only selected partners, not empty index ranges for new players.
+        const companions = await tx.plantInstance.findMany({
+          select: { id: true },
+          where: {
+            ownerUserId: userId,
+            status: 'ACTIVE',
+            campSlot: { not: null },
+            growthBonusSeconds: { lt: 300 },
+          },
+        });
+        if (companions.length) {
+          await tx.plantInstance.updateMany({
+            where: { id: { in: companions.map((item) => item.id) } },
+            data: { growthBonusSeconds: { increment: 30 } },
+          });
+        }
+        await tx.asset.update({
+          where: { id: asset.id },
+          data: { draft: false },
+        });
       }
       const first = await tx.plantCapture.findFirst({
         where: { userId, speciesId },
@@ -78,6 +103,7 @@ export class CapturesService {
             instance: {
               create: {
                 ownerUserId: userId,
+                campSlot: firstPartner ? 0 : null,
                 speciesId,
                 coverAssetId: sourceAssetId,
                 capturedAt,

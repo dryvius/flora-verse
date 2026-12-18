@@ -20,7 +20,15 @@ function setup() {
         genus: { status: 'ACTIVE', family: { status: 'ACTIVE' } },
       }),
     },
-    asset: { findFirst: vi.fn().mockResolvedValue({ id: 'a' }) },
+    asset: {
+      findFirst: vi.fn().mockResolvedValue({ id: 'a' }),
+      update: vi.fn(),
+    },
+    plantInstance: {
+      findFirst: vi.fn(),
+      findMany: vi.fn().mockResolvedValue([]),
+      updateMany: vi.fn(),
+    },
     plantCapture: {
       findUnique: vi.fn().mockResolvedValue(null),
       findFirst: vi.fn().mockResolvedValue(null),
