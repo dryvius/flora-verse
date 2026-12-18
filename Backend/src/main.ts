@@ -27,7 +27,8 @@ async function bootstrap(): Promise<void> {
   }
 
   const port = config.get('PORT', { infer: true });
-  await app.listen(port);
+  if (process.env.BIND_HOST) await app.listen(port, process.env.BIND_HOST);
+  else await app.listen(port);
   logger.log(`API listening on port ${port}`, 'Bootstrap');
   if (isSwaggerEnabled(config)) {
     logger.log('Swagger UI available at /api/docs', 'Bootstrap');
