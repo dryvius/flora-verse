@@ -1,10 +1,11 @@
-import { defineStore } from 'pinia'
+import { defineStore, getActivePinia } from 'pinia'
 import { ref, type Ref } from 'vue'
 import { AuthStatus } from '@/enums/auth-status'
 import { getCurrentUser } from '@/services/user-service'
 import type { UserProfile } from '@/types/user'
 import { BusinessError } from '@/utils/business-error'
-import { isSessionInvalidError } from '@/utils/session-error'
+import { bindSessionGuard } from '@/utils/session-bridge'
+import { isSessionInvalidError, SESSION_EXPIRED_MESSAGE } from '@/utils/session-error'
 import { clearAccessToken, getAccessToken, setAccessToken } from '@/utils/token-storage'
 
 import { setCollectionOwner } from '@/repositories/mock/store'
@@ -17,9 +18,11 @@ interface UserStore {
   profile: Ref<UserProfile | null>
   bootstrapped: Ref<boolean>
   authStatus: Ref<AuthStatus>
+  sessionNotice: Ref<string>
   currentAuthEpoch: () => number
   bootstrap: () => Promise<void>
   confirmSession: (accessToken: string) => Promise<number>
+  expireSession: (epoch: number, tokenAtStart: string | null) => Promise<boolean>
   logout: () => Promise<void>
 }
 
@@ -27,8 +30,10 @@ export const useUserStore = defineStore('user', (): UserStore => {
   const profile = ref<UserProfile | null>(null)
   const bootstrapped = ref(false)
   const authStatus = ref<AuthStatus>(AuthStatus.Guest)
+  const sessionNotice = ref('')
   let bootstrapPromise: Promise<void> | null = null
   let authGeneration = 0
+  let expiredFrom = -1
 
   function bootstrap(): Promise<void> {
     if (bootstrapPromise) {
@@ -128,16 +133,50 @@ export const useUserStore = defineStore('user', (): UserStore => {
     return authGeneration
   }
 
+  async function expireSession(epoch: number, tokenAtStart: string | null): Promise<boolean> {
+    if (!isCurrentGeneration(epoch) || getAccessToken() !== tokenAtStart) {
+      return false
+    }
+    clearAccessToken()
+    if (getAccessToken()) {
+      return false
+    }
+    expiredFrom = epoch
+    invalidateAuthGeneration()
+    const generation = authGeneration
+    bootstrapPromise = null
+    sessionNotice.value = SESSION_EXPIRED_MESSAGE
+    authStatus.value = AuthStatus.Guest
+    profile.value = null
+    bootstrapped.value = false
+    const mockProfile = await getCurrentUser()
+    if (!isCurrentGeneration(generation)) {
+      return true
+    }
+    profile.value = mockProfile
+    bootstrapped.value = true
+    authStatus.value = AuthStatus.Guest
+    return true
+  }
+
   async function confirmSession(accessToken: string): Promise<number> {
+    sessionNotice.value = ''
     setAccessToken(accessToken)
     invalidateAuthGeneration()
     const generation = authGeneration
     bootstrapPromise = null
     await bootstrap()
+    if (isCurrentGeneration(generation)) {
+      return generation
+    }
+    if (expiredFrom === generation && isCurrentGeneration(generation + 1)) {
+      return generation + 1
+    }
     return generation
   }
 
   async function logout(): Promise<void> {
+    sessionNotice.value = ''
     try {
       clearAccessToken()
       if (getAccessToken()) {
@@ -165,9 +204,21 @@ export const useUserStore = defineStore('user', (): UserStore => {
     profile,
     bootstrapped,
     authStatus,
+    sessionNotice,
     currentAuthEpoch,
     bootstrap,
     confirmSession,
+    expireSession,
     logout
+  }
+})
+
+bindSessionGuard({
+  epoch: (): number => (getActivePinia() ? useUserStore().currentAuthEpoch() : 0),
+  expire: (epoch: number, token: string | null): Promise<boolean> => {
+    if (!getActivePinia()) {
+      return Promise.resolve(false)
+    }
+    return useUserStore().expireSession(epoch, token)
   }
 })

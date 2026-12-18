@@ -10,7 +10,9 @@ import { useUserStore } from '@/stores/user-store'
 import type { BackendUserProfile } from '@/types/auth'
 import { getCapturedRequests, resetUniMock, setRequestHandler } from '@/test/uni-mock'
 import { readStorage, writeStorage } from '@/utils/storage'
+import { request } from '@/api/http'
 import { clearAccessToken, getAccessToken, setAccessToken } from '@/utils/token-storage'
+import { SESSION_EXPIRED_MESSAGE } from '@/utils/session-error'
 
 const backendUser: BackendUserProfile = {
   id: 'usr_real',
@@ -530,5 +532,76 @@ describe('UserStore 认证状态', () => {
   it('不再提供绕过身份确认的 applyLoginResult', (): void => {
     const store = useUserStore()
     expect(store).not.toHaveProperty('applyLoginResult')
+  })
+
+  it('手札 401 退出当前账号，并忽略响应里的他人资料', async (): Promise<void> => {
+    respond(200, currentUserBody())
+    const store = useUserStore()
+    await store.confirmSession('live-token')
+    respond(401, {
+      code: 'TOKEN_EXPIRED',
+      message: 'expired',
+      data: { id: 'usr_other', nickname: '别人' },
+      requestId: 'req_journal'
+    })
+
+    await expect(request({ url: '/api/v1/journal' })).rejects.toMatchObject({ code: 'TOKEN_EXPIRED' })
+
+    expect(getAccessToken()).toBeNull()
+    expect(store.authStatus).toBe(AuthStatus.Guest)
+    expect(store.bootstrapped).toBe(true)
+    expect(store.sessionNotice).toBe(SESSION_EXPIRED_MESSAGE)
+    expect(store.profile?.id).toBe(DEMO_USER_ID)
+  })
+
+  it('旧请求的 401 不清除新登录', async (): Promise<void> => {
+    setAccessToken('old-token')
+    const captured = captureRequests()
+    const store = useUserStore()
+    const pending = store.bootstrap()
+    const stale = await captured.next()
+    const confirming = store.confirmSession('fresh-token')
+    const fresh = await captured.next()
+
+    fresh.success?.({ statusCode: 200, data: currentUserBody(freshUser) })
+    stale.success?.({
+      statusCode: 401,
+      data: { code: 'UNAUTHORIZED', message: 'expired', requestId: 'req_old' }
+    })
+    await Promise.all([pending, confirming])
+
+    expect(getAccessToken()).toBe('fresh-token')
+    expect(store.authStatus).toBe(AuthStatus.Authenticated)
+    expect(store.profile?.id).toBe('usr_fresh')
+    expect(store.sessionNotice).toBe('')
+  })
+
+  it('登录失败和网络错误不退出已有会话', async (): Promise<void> => {
+    respond(200, currentUserBody())
+    const store = useUserStore()
+    await store.confirmSession('live-token')
+    respond(401, {
+      code: 'INVALID_CREDENTIALS',
+      message: 'bad',
+      requestId: 'req_login'
+    })
+
+    await expect(request({
+      url: '/api/v1/auth/login',
+      method: 'POST',
+      data: { username: 'a', password: 'b' },
+      auth: false
+    })).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' })
+    expect(getAccessToken()).toBe('live-token')
+    expect(store.authStatus).toBe(AuthStatus.Authenticated)
+    expect(store.sessionNotice).toBe('')
+
+    setRequestHandler((options): void => {
+      options.fail?.({ errMsg: 'request:fail' })
+    })
+    await expect(request({ url: '/api/v1/journal' })).rejects.toMatchObject({ code: 'NETWORK_ERROR' })
+    expect(getAccessToken()).toBe('live-token')
+    expect(store.authStatus).toBe(AuthStatus.Authenticated)
+    expect(store.sessionNotice).toBe('')
   })
 })

@@ -9,6 +9,7 @@ export interface AuthState {
   authStatus: DeepReadonly<Ref<AuthStatus>>
   bootstrapped: DeepReadonly<Ref<boolean>>
   profile: DeepReadonly<Ref<UserProfile | null>>
+  sessionNotice: DeepReadonly<Ref<string>>
 }
 
 export function useAuthState(): AuthState {
@@ -17,6 +18,7 @@ export function useAuthState(): AuthState {
   return {
     authStatus: readonly(state.authStatus),
     bootstrapped: readonly(state.bootstrapped),
-    profile: readonly(state.profile)
+    profile: readonly(state.profile),
+    sessionNotice: readonly(state.sessionNotice)
   }
 }

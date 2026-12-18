@@ -2,6 +2,8 @@ import { API_SUCCESS_CODE } from '@/constants/api-contract'
 import { ERROR_CODES } from '@/constants/error-codes'
 import type { ApiResponse } from '@/types/api'
 import { BusinessError } from '@/utils/business-error'
+import { currentSessionEpoch, notifySessionExpired } from '@/utils/session-bridge'
+import { endsProtectedSession } from '@/utils/session-error'
 import { getAccessToken } from '@/utils/token-storage'
 
 export interface RequestOptions {
@@ -54,19 +56,13 @@ function buildHeader(auth: boolean | undefined): Record<string, string> {
   }
 }
 
-function rejectResponse<T>(
-  statusCode: number,
-  payload: ApiResponse<T> | null,
-  reject: (reason: BusinessError) => void
-): void {
+function toBusinessError<T>(statusCode: number, payload: ApiResponse<T> | null): BusinessError {
   const code = payload && payload.code !== API_SUCCESS_CODE ? payload.code : ERROR_CODES.UNEXPECTED_RESPONSE
   const message = payload?.message || `请求失败（HTTP ${statusCode}）`
-  reject(
-    new BusinessError(code, message, {
-      statusCode,
-      requestId: payload?.requestId ?? null
-    })
-  )
+  return new BusinessError(code, message, {
+    statusCode,
+    requestId: payload?.requestId ?? null
+  })
 }
 
 export async function request<T>(options: RequestOptions): Promise<T> {
@@ -75,6 +71,9 @@ export async function request<T>(options: RequestOptions): Promise<T> {
     throw new BusinessError(ERROR_CODES.API_BASE_URL_MISSING, '未配置 VITE_API_BASE_URL，无法连接 Backend')
   }
 
+  const guarded = options.auth !== false
+  const epoch = guarded ? currentSessionEpoch() : 0
+  const tokenAtStart = guarded ? getAccessToken() : null
   const header = buildHeader(options.auth)
   const url = `${baseUrl}${options.url}`
 
@@ -91,7 +90,19 @@ export async function request<T>(options: RequestOptions): Promise<T> {
           resolve(payload.data)
           return
         }
-        rejectResponse(statusCode, payload, reject)
+        const error = toBusinessError(statusCode, payload)
+        if (!guarded || !endsProtectedSession(statusCode, error.code)) {
+          reject(error)
+          return
+        }
+        void notifySessionExpired(epoch, tokenAtStart).then(
+          () => {
+            reject(error)
+          },
+          () => {
+            reject(error)
+          }
+        )
       },
       fail: (): void => {
         reject(
