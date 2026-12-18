@@ -11,6 +11,7 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { CapturesModule } from './modules/captures/captures.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { UsersModule } from './modules/users/users.module.js';
+import { SocialModule } from './modules/social/social.module.js';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { UsersModule } from './modules/users/users.module.js';
     PrismaModule,
     HealthModule,
     CapturesModule,
+    SocialModule,
     UsersModule,
     AuthModule,
   ],
