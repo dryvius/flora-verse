@@ -1,21 +1,9 @@
 <script setup lang="ts">
 import { onLaunch } from '@dcloudio/uni-app'
-import { watch } from 'vue'
-import { storeToRefs } from 'pinia'
-import { syncTabBarPresentation } from '@/composables/useMainTabPage'
 import { bootstrapDataLayer } from '@/repositories/create-repository'
-import { useTabStore } from '@/stores/tab-store'
 import { useUserStore } from '@/stores/user-store'
 
-const userStore = useUserStore()
-const { authStatus } = storeToRefs(userStore)
-
-watch(authStatus, (): void => {
-  syncTabBarPresentation(useTabStore().current)
-})
-
 onLaunch((): void => {
-  syncTabBarPresentation(useTabStore().current)
   void bootstrapApp()
 })
 

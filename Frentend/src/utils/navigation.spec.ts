@@ -36,7 +36,7 @@ interface StackPage {
 }
 
 interface NavCall {
-  method: 'navigateTo' | 'navigateBack' | 'redirectTo' | 'switchTab'
+  method: 'navigateTo' | 'navigateBack' | 'redirectTo' | 'reLaunch'
   url: string
   delta: number
 }
@@ -56,7 +56,7 @@ const toasts: string[] = []
 let pages: StackPage[] = []
 let navigateToResult: NavResult | 'hold' = 'success'
 let navigateBackResult: NavResult = 'success'
-let switchTabResult: NavResult = 'success'
+let reLaunchResult: NavResult = 'success'
 let stackBroken = false
 let releaseNavigateTo: (() => void) | null = null
 let stopLoginExit: (() => void) | null = null
@@ -78,7 +78,7 @@ function callsOf(method: NavCall['method']): NavCall[] {
 }
 
 function homeSwitches(): NavCall[] {
-  return calls.filter((call): boolean => call.method === 'switchTab' && call.url === '/pages/home/index')
+  return calls.filter((call): boolean => call.method === 'reLaunch' && call.url === '/pages/home/index')
 }
 
 function installNavigationMock(): void {
@@ -129,10 +129,10 @@ function installNavigationMock(): void {
   uniApi.showToast = (options?: RouteOptions): void => {
     toasts.push(options?.title ?? '')
   }
-  uniApi.switchTab = (options?: RouteOptions): void => {
+  uniApi.reLaunch = (options?: RouteOptions): void => {
     const url = options?.url ?? ''
-    calls.push({ method: 'switchTab', url, delta: 0 })
-    if (switchTabResult === 'fail') {
+    calls.push({ method: 'reLaunch', url, delta: 0 })
+    if (reLaunchResult === 'fail') {
       options?.fail?.()
       return
     }
@@ -181,7 +181,7 @@ describe('登录导航与回跳', () => {
     pages = []
     navigateToResult = 'success'
     navigateBackResult = 'success'
-    switchTabResult = 'success'
+    reLaunchResult = 'success'
     stackBroken = false
     releaseNavigateTo = null
     loginPageHooks.unload.length = 0
@@ -254,15 +254,15 @@ describe('登录导航与回跳', () => {
       expect(pageRoutes()).toEqual(['pages/me/index'])
     })
 
-    it('switchTab 失败后允许再次回跳', (): void => {
+    it('reLaunch 失败后允许再次回跳', (): void => {
       setStack(['pages/auth/login'])
-      switchTabResult = 'fail'
+      reLaunchResult = 'fail'
       returnFromLogin()
       expect(callsOf('navigateBack')).toHaveLength(0)
       expect(homeSwitches()).toHaveLength(1)
       expect(pageRoutes()).toEqual(['pages/auth/login'])
 
-      switchTabResult = 'success'
+      reLaunchResult = 'success'
       calls.length = 0
       returnFromLogin()
       expect(homeSwitches()).toHaveLength(1)
@@ -444,7 +444,7 @@ describe('登录导航与回跳', () => {
   })
 
   describe('未登录访问私有内容', () => {
-    it('提示请先登录并回到我的，不打开收录、图鉴、排行或档案', (): void => {
+    it('提示请先登录并只打开一次登录页，不打开收录、图鉴、排行或档案', (): void => {
       const store = useUserStore()
       store.authStatus = AuthStatus.Guest
       setStack(['pages/home/index'])
@@ -465,16 +465,8 @@ describe('登录导航与回跳', () => {
         LOGIN_REQUIRED_MESSAGE
       ])
       expect(LOGIN_REQUIRED_MESSAGE).toBe('请先登录')
-      expect(callsOf('navigateTo')).toHaveLength(0)
-      expect(callsOf('switchTab').map((call): string => call.url)).toEqual([
-        '/pages/me/index',
-        '/pages/me/index',
-        '/pages/me/index',
-        '/pages/me/index',
-        '/pages/me/index',
-        '/pages/me/index'
-      ])
-      expect(pageRoutes()).toEqual(['pages/me/index'])
+      expect(callsOf('navigateTo').map(call => call.url)).toEqual(['/pages/auth/login'])
+      expect(pageRoutes()).toEqual(['pages/home/index', 'pages/auth/login'])
     })
 
     it('已登录时可以进入收录、图鉴、排行和档案', (): void => {
@@ -495,7 +487,7 @@ describe('登录导航与回跳', () => {
         '/pages/collection/species-detail?id=species%201',
         '/pages/collection/instance-detail?id=instance%2F1'
       ])
-      expect(callsOf('switchTab').map((call): string => call.url)).toEqual([
+      expect(callsOf('reLaunch').map((call): string => call.url)).toEqual([
         '/pages/collection/index',
         '/pages/rank/index'
       ])
@@ -507,7 +499,7 @@ describe('登录导航与回跳', () => {
       setStack(['/pages/me/index', 'pages/me/settings'])
       returnToMe()
       expect(callsOf('navigateBack')).toHaveLength(1)
-      expect(callsOf('switchTab')).toHaveLength(0)
+      expect(callsOf('reLaunch')).toHaveLength(0)
       expect(pageRoutes()).toEqual(['/pages/me/index'])
     })
 
@@ -515,7 +507,7 @@ describe('登录导航与回跳', () => {
       setStack(['pages/me/settings'])
       returnToMe()
       expect(callsOf('navigateBack')).toHaveLength(0)
-      expect(callsOf('switchTab').map((call): string => call.url)).toEqual(['/pages/me/index'])
+      expect(callsOf('reLaunch').map((call): string => call.url)).toEqual(['/pages/me/index'])
       expect(pageRoutes()).toEqual(['pages/me/index'])
     })
 
@@ -524,7 +516,7 @@ describe('登录导航与回跳', () => {
       navigateBackResult = 'fail'
       returnToMe()
       expect(callsOf('navigateBack')).toHaveLength(1)
-      expect(callsOf('switchTab').map((call): string => call.url)).toEqual(['/pages/me/index'])
+      expect(callsOf('reLaunch').map((call): string => call.url)).toEqual(['/pages/me/index'])
       expect(pageRoutes()).toEqual(['pages/me/index'])
     })
   })

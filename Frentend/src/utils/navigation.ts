@@ -2,7 +2,7 @@ import { LOGIN_REQUIRED_MESSAGE, hasAuthenticatedSession } from '@/utils/private
 
 function promptLoginRequired(): void {
   showErrorToast(LOGIN_REQUIRED_MESSAGE)
-  switchToMe()
+  openLogin()
 }
 
 export function enterPrivatePage(): boolean {
@@ -74,7 +74,7 @@ export function switchToCollection(): void {
   if (!enterPrivatePage()) {
     return
   }
-  uni.switchTab({ url: '/pages/collection/index' })
+  uni.reLaunch({ url: '/pages/collection/index' })
 }
 
 const HOME_URL = '/pages/home/index'
@@ -84,7 +84,7 @@ interface HomeSwitchOptions {
 }
 
 export function switchToHome(options?: HomeSwitchOptions): void {
-  uni.switchTab({
+  uni.reLaunch({
     url: HOME_URL,
     fail: (): void => {
       options?.fail()
@@ -96,32 +96,23 @@ export function switchToRank(): void {
   if (!enterPrivatePage()) {
     return
   }
-  uni.switchTab({ url: '/pages/rank/index' })
+  uni.reLaunch({ url: '/pages/rank/index' })
 }
 
 const ME_URL = '/pages/me/index'
 const ME_ROUTE = 'pages/me/index'
 
 export function switchToMe(): void {
-  uni.switchTab({ url: ME_URL })
+  const stack = readPageStack()
+  if (normalizeRoute(stack[stack.length - 1]?.route) === ME_ROUTE) return
+  uni.navigateTo({ url: ME_URL })
 }
 
 export function returnToMe(): void {
   const pages = readPageStack()
-  const previous = pages.length >= 2 ? pages[pages.length - 2] : undefined
-  if (normalizeRoute(previous?.route) === ME_ROUTE) {
-    try {
-      uni.navigateBack({
-        fail: (): void => {
-          switchToMe()
-        }
-      })
-    } catch {
-      switchToMe()
-    }
-    return
-  }
-  switchToMe()
+  const fallback = (): void => { uni.reLaunch({ url: ME_URL }) }
+  if (normalizeRoute(pages[pages.length - 2]?.route) !== ME_ROUTE) return fallback()
+  try { uni.navigateBack({ fail: fallback }) } catch { fallback() }
 }
 
 export function openExplorer(): void {
@@ -282,12 +273,4 @@ export function showErrorToast(message: string): void {
     title: message,
     icon: 'none'
   })
-}
-
-export function hideNativeTabBar(): void {
-  // #ifdef H5
-  uni.hideTabBar({
-    fail: () => undefined
-  })
-  // #endif
 }

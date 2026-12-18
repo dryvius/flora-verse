@@ -8,13 +8,10 @@ import { computed, ref, watch } from "vue";
 import EmptyState from "@/components/common/EmptyState.vue";
 import ErrorState from "@/components/common/ErrorState.vue";
 import LoadingState from "@/components/common/LoadingState.vue";
-import AppTabBar from "@/components/layout/AppTabBar.vue";
 import CodexTabs from "@/components/layout/CodexTabs.vue";
 import SpecimenCard from "@/components/plant/SpecimenCard.vue";
 import PlantJournalCover from "@/components/plant/PlantJournalCover.vue";
-import { useMainTabPage } from "@/composables/useMainTabPage";
 import { usePageState } from "@/composables/usePageState";
-import { MainTab } from "@/enums/main-tab";
 import {
     groupInstancesBySpecies,
     listDiscoveredSpecies,
@@ -24,7 +21,6 @@ import type { CodexProgress as CodexProgressView, DiscoveredSpeciesView, Instanc
 import { toUserMessage } from "@/utils/business-error";
 import { enterPrivatePage, openCapture, openInstanceDetail, openSpeciesDetail } from "@/utils/navigation";
 
-useMainTabPage(MainTab.Collection);
 
 type CollectionTab = "species" | "instances";
 
@@ -196,9 +192,6 @@ function handleInstanceTap(instanceId: string): void {
                 </view>
             </view>
         </scroll-view>
-        <!-- #ifdef H5 -->
-        <AppTabBar />
-        <!-- #endif -->
     </view>
 </template>
 

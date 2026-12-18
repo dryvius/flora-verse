@@ -1,18 +1,7 @@
 <script setup lang="ts">
-import { onShow } from "@dcloudio/uni-app";
-import { computed, ref, watch } from "vue";
-import ErrorState from "@/components/common/ErrorState.vue";
+import { computed, ref } from "vue";
 import LoadingState from "@/components/common/LoadingState.vue";
-import AppTabBar from "@/components/layout/AppTabBar.vue";
 import { useAuthState } from "@/composables/useAuthState";
-import { useMainTabPage } from "@/composables/useMainTabPage";
-import { usePageState } from "@/composables/usePageState";
-import { MainTab } from "@/enums/main-tab";
-import {
-    resolveExplorerRank,
-    resolveExplorerRankHint,
-    resolveExplorerRankProgress,
-} from "@/constants/explorer-rank";
 import {
     ME_IDENTITY_COPY,
     MeIdentityView,
@@ -20,25 +9,15 @@ import {
     presentMeIdentity,
     resolveAuthenticatedDisplayName,
     retryMeIdentity,
-    shouldLoadMeStats,
 } from "@/pages/me/me-identity";
 import type { MeIdentityPresentation } from "@/pages/me/me-identity";
-import { getUserStats } from "@/services/user-service";
 import { useUserStore } from "@/stores/user-store";
-import type { UserCollectionStats } from "@/types/user";
-import { toUserMessage } from "@/utils/business-error";
-import { listInstances } from "@/services/collection-service";
-import type { InstanceCard } from "@/types/views";
-import { openCapture, openInstanceDetail, openLogin, openSettings, switchToCollection, switchToRank } from "@/utils/navigation";
+import { openLogin, openSettings } from "@/utils/navigation";
 
-useMainTabPage(MainTab.Me);
 
 const { authStatus, bootstrapped, profile } = useAuthState();
 const retrying = ref(false);
 const retryMessage = ref("");
-const latest = ref<InstanceCard>();
-const stats = ref<UserCollectionStats | null>(null);
-const { isLoading, isError, errorMessage, prepareLoad, isCurrentLoad, setSuccess, setError } = usePageState();
 
 const presentation = computed((): MeIdentityPresentation =>
     presentMeIdentity({
@@ -53,69 +32,19 @@ const showLogin = computed((): boolean => presentation.value.showLogin);
 const showAuthenticated = computed((): boolean => presentation.value.showAuthenticatedName);
 const displayName = computed((): string => resolveAuthenticatedDisplayName(profile.value));
 const identityName = computed((): string => (showLogin.value ? ME_IDENTITY_COPY.guestTitle : displayName.value));
-const speciesCount = computed((): number => stats.value?.discoveredSpeciesCount ?? 0);
-const explorerRank = computed((): string => resolveExplorerRank(speciesCount.value));
-const rankProgress = computed((): number => resolveExplorerRankProgress(speciesCount.value));
-const rankHint = computed((): string => resolveExplorerRankHint(speciesCount.value));
-const identityRole = computed((): string => {
-    if (showLogin.value) {
-        return ME_IDENTITY_COPY.guestHint;
-    }
-    if (!stats.value) {
-        return "";
-    }
-    return explorerRank.value;
-});
+const identityRole = computed(() => showLogin.value ? ME_IDENTITY_COPY.guestHint : '探索者');
 const avatarText = computed((): string => avatarGlyph(identityName.value));
 const unavailableDetail = computed((): string =>
     retryMessage.value.length > 0 ? retryMessage.value : ME_IDENTITY_COPY.unavailableHint,
 );
-const isStatsLoading = computed((): boolean => showAuthenticated.value && isLoading.value && stats.value === null);
-const showRank = computed((): boolean => showAuthenticated.value && stats.value !== null);
-let statsEpoch = 0;
 
 const identityLoadingText = ME_IDENTITY_COPY.loadingText;
 const unavailableTitle = ME_IDENTITY_COPY.unavailableTitle;
 const retryActionText = ME_IDENTITY_COPY.retryAction;
 const loginActionText = ME_IDENTITY_COPY.loginAction;
-const statsLoadingText = "整理收藏记录";
-
-onShow((): void => {
-    syncStats();
-});
-
-watch(authStatus, (): void => {
-    syncStats();
-});
-
-function syncStats(): void {
-    statsEpoch += 1;
-    if (!shouldLoadMeStats(authStatus.value)) {
-        latest.value = undefined;
-        stats.value = null;
-        return;
-    }
-    void loadStats(statsEpoch);
-}
-
-async function loadStats(epoch: number = statsEpoch): Promise<void> {
-    const ticket = prepareLoad();
-    try {
-        const [nextStats, recent] = await Promise.all([getUserStats(), listInstances({ pageSize: 1 })]);
-        if (!isCurrentLoad(ticket) || epoch !== statsEpoch || !shouldLoadMeStats(authStatus.value)) {
-            return;
-        }
-        latest.value = recent.items[0];
-        stats.value = nextStats;
-        setSuccess(ticket);
-    } catch (error) {
-        if (epoch !== statsEpoch || !shouldLoadMeStats(authStatus.value)) {
-            return;
-        }
-        setError(toUserMessage(error, "收藏统计加载失败"), ticket);
-    }
-}
-
+const development = import.meta.env.DEV;
+function openLegacy() { uni.navigateTo({ url: "/pages/collection/index" }); }
+function openLocal() { uni.navigateTo({ url: "/pages/prototype/index" }); }
 function handleLogin(): void {
     openLogin();
 }
@@ -165,68 +94,26 @@ async function handleRetry(): Promise<void> {
                     <view class="who">
                         <text class="hello">{{ identityName }}</text>
                         <text v-if="identityRole" class="role">{{ identityRole }}</text>
-                        <template v-if="showRank">
-                            <view class="rank-track">
-                                <view class="rank-progress" :style="{ width: `${rankProgress}%` }" />
-                            </view>
-                            <text class="rank-hint">{{ rankHint }}</text>
-                        </template>
+
                     </view>
                 </view>
                 <view v-if="showLogin" class="login-row" @tap="handleLogin">
                     <text>{{ loginActionText }}</text>
                     <text class="arrow">›</text>
                 </view>
-                <view v-if="showAuthenticated && stats" class="meters">
-                    <view class="meter fv-stack-metric">
-                        <text class="fv-stack-metric__value">{{ stats.discoveredSpeciesCount }}</text>
-                        <text class="fv-stack-metric__label">物种</text>
-                    </view>
-                    <view class="meter-line" />
-                    <view class="meter fv-stack-metric">
-                        <text class="fv-stack-metric__value">{{ stats.instanceCount }}</text>
-                        <text class="fv-stack-metric__label">个体</text>
-                    </view>
-                    <view class="meter-line" />
-                    <view class="meter fv-stack-metric">
-                        <text class="fv-stack-metric__value">{{ stats.totalCombatPower }}</text>
-                        <text class="fv-stack-metric__label">战力</text>
-                    </view>
-                </view>
             </view>
-
-            <LoadingState v-if="isStatsLoading" :text="statsLoadingText" />
-            <ErrorState v-else-if="showAuthenticated && isError" :message="errorMessage" @action="syncStats" />
-            <template v-else-if="showAuthenticated && stats">
-                <text class="section">◆　探索手札</text>
-                <view v-if="latest" class="journal" @tap="openInstanceDetail(latest.instanceId)">
-                    <image class="photo" :src="latest.coverImageUrl" mode="aspectFill" />
-                    <view class="who">
-                        <text class="small">最近收录 · {{ latest.capturedAt.slice(0, 10) }}</text>
-                        <text class="entry">{{ latest.nickname || latest.chineseName }}</text>
-                    </view>
-                    <text class="arrow">›</text>
-                </view>
-                <view v-else class="journal" @tap="openCapture">
-                    <image class="photo" src="/static/leaf-compound.svg" mode="aspectFit" />
-                    <view class="who">
-                        <text class="entry">写下第一篇记录</text>
-                        <text class="small">拍一株植物，给它取个名字</text>
-                    </view>
-                    <text class="arrow">›</text>
-                </view>
-                <view class="cell" @tap="switchToCollection"><text>我的植物图鉴</text><text class="arrow">›</text></view>
-                <view class="cell" @tap="switchToRank"><text>好友排行</text><text class="arrow">›</text></view>
-            </template>
+            <view v-if="showAuthenticated" class="cell" @tap="openLegacy">
+                <text>旧版模拟图鉴 · 仅本机</text><text class="arrow">›</text>
+            </view>
+            <view v-if="development && !isIdentityLoading" class="cell" @tap="openLocal">
+                <text>本机试玩手札 · P1</text><text class="arrow">›</text>
+            </view>
             <view v-if="!isIdentityLoading" class="cell" @tap="openSettings">
                 <text>设置与隐私</text>
                 <text class="arrow">›</text>
             </view>
         </view>
 
-        <!-- #ifdef H5 -->
-        <AppTabBar />
-        <!-- #endif -->
     </view>
 </template>
 
